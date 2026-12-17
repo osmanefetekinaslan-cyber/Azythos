@@ -4,9 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Azythos Motion v9.9 ULTIMATE · Hibrit</title>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+    <meta name="claude:search" content="Kamera ile hareket analizi uygulaması: sıçrama, squat, sprint, 5-10-5 çeviklik ve dayanıklılık testleri. Yapay zekâ ile iskelet takibi yapar, açı, hız ve güç ölçer, PDF rapor üretir. Koyu temalı spor performans ve biyomekanik analiz paneli.">
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
@@ -392,6 +393,26 @@
         .cm-c i,.cm-li i,.cm-card i{font-size:9px;font-style:normal;margin-left:5px;opacity:.7}
         .cm-c.on{background:rgba(16,185,129,.25);border-color:var(--accent-emerald)}
         .cm-e{color:var(--accent-amber)}.cm-m2{color:var(--accent-emerald)}.cm-sp{width:100%;height:60px;margin-top:6px}
+
+        .pp-m{position:fixed;inset:0;z-index:9000;background:rgba(2,6,23,.82);display:none;align-items:center;justify-content:center;padding:12px;overflow:auto}
+        .pp-wrap{perspective:1100px;width:min(380px,94vw)}
+        .pp-card{position:relative;width:100%;height:min(580px,74vh);transform-style:preserve-3d;transition:transform .15s ease-out;transform:rotateX(var(--rx,0deg)) rotateY(calc(var(--ry,0deg) + var(--fl,0deg)))}
+        .pp-card.flipping{transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+        .pp-face{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;padding:16px;background:linear-gradient(135deg,#0b1d3a,#12306b 55%,#0b2a4a);border:1px solid rgba(255,255,255,.2);box-shadow:0 30px 60px rgba(0,0,0,.6),inset 0 0 0 6px rgba(255,255,255,.03);color:#e8eefc}
+        .pp-face::before{content:'';position:absolute;inset:0;background:repeating-radial-gradient(circle at 80% 20%,rgba(255,255,255,.05) 0 2px,transparent 2px 9px);pointer-events:none}
+        .pp-back{transform:rotateY(180deg);overflow-y:auto}
+        .pp-shine{position:absolute;inset:0;background:linear-gradient(115deg,transparent calc(var(--mx,50%) - 25%),rgba(255,255,255,.22) var(--mx,50%),transparent calc(var(--mx,50%) + 25%));mix-blend-mode:overlay;pointer-events:none}
+        .pp-h{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.12em;margin-bottom:12px;color:#9fb6e8}.pp-h b{color:#fde68a;font-size:12px}
+        .pp-row{display:flex;gap:12px;margin-bottom:12px;transform:translateZ(30px)}
+        .pp-photo{width:112px;height:150px;border-radius:10px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);flex:none}
+        .pp-fields,.pp-grid{display:grid;gap:8px}.pp-fields{flex:1}.pp-grid{grid-template-columns:1fr 1fr;margin-bottom:12px}
+        .pp-face small{display:block;font-size:9px;letter-spacing:.1em;color:#8fa6d6}.pp-face .pp-fields b,.pp-grid b{font-size:14px;color:#fff;word-break:break-word}
+        .pp-mrz{position:absolute;left:12px;right:12px;bottom:12px;font-family:monospace;font-size:11px;letter-spacing:.06em;color:#c7d6f7;background:rgba(255,255,255,.07);padding:8px;border-radius:8px;line-height:1.5;overflow:hidden;white-space:nowrap}
+        .pp-sec{margin:12px 0 6px;font-weight:800;font-size:12px;color:#fde68a}.pp-sec small{display:inline;color:#8fa6d6;font-weight:500}
+        .pp-bone{position:relative;display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;padding:4px 6px;margin:3px 0;border-radius:6px;background:rgba(255,255,255,.05);overflow:hidden;flex-wrap:wrap}
+        .pp-bone i{position:absolute;left:0;top:0;bottom:0;background:rgba(52,211,153,.22);z-index:0}.pp-bone span,.pp-bone b,.pp-bone em{position:relative;z-index:1}.pp-bone em{width:100%;font-size:10px;color:#fbbf24;font-style:normal}
+        .pp-it{margin:6px 0;font-size:12px;line-height:1.45}.pp-it b{display:block;color:#fff}.pp-it span{color:#c7d6f7}
+        .pp-note{margin-top:12px;font-size:10px;color:#8fa6d6;line-height:1.5}
     </style>
 </head>
 <body>
@@ -649,7 +670,7 @@
         </div>
 
         <div class="card" id="cmCard" style="border-color:var(--accent-cyan);">
-            <div class="card-title"><span class="icon">➕</span> Özel Hareket <span class="badge">STÜDYO</span></div>
+            <div class="card-title"><span class="icon">🎛️</span> Özel Hareket <span class="badge">STÜDYO</span></div>
             <div class="card-desc">Kendi tetikleyici (açı / çizgi) ve analizörlerinle hareket kur. Kayıt, sporcu ve geçmişe mevcut sistemle işlenir.</div>
             <div class="control-row"><select id="cmSel" style="width:100%;background:rgba(0,0,0,.3);border:1px solid var(--border-subtle);color:var(--text-primary);padding:8px;border-radius:8px;font-size:13px;"></select></div>
             <div class="control-row" style="gap:6px;flex-wrap:wrap;margin-top:8px;">
@@ -742,6 +763,11 @@
         <input type="text" id="newAthleteName" placeholder="Yeni sporcu adı" style="flex:1;background:rgba(0,0,0,.3);border:2px solid var(--border-subtle);color:var(--text-primary);padding:10px 14px;border-radius:12px;font-size:14px;font-family:var(--font-display);">
         <button class="btn btn-sm btn-emerald" onclick="createAthlete()" style="width:auto;padding:10px 20px;">+ Ekle</button>
     </div>
+    <div style="display:flex;gap:8px;margin:-8px 0 8px;">
+        <input type="number" id="newAthleteHeight" placeholder="Boy (cm)" min="100" max="250" style="flex:1;background:rgba(0,0,0,.3);border:2px solid var(--border-subtle);color:var(--text-primary);padding:10px 14px;border-radius:12px;font-size:14px;min-width:0;">
+        <input type="number" id="newAthleteWeight" placeholder="Kilo (kg)" min="30" max="200" step="0.5" style="flex:1;background:rgba(0,0,0,.3);border:2px solid var(--border-subtle);color:var(--text-primary);padding:10px 14px;border-radius:12px;font-size:14px;min-width:0;">
+    </div>
+    <div style="font-size:11px;color:var(--text-dim);margin-bottom:14px;line-height:1.5;">🪪 Ekledikten sonra 3-4 sn düz durarak kalibrasyon yapılır; kemik oranları ve postürden Atlet Pasaportu oluşur.</div>
         <div style="display:flex;gap:8px;margin-bottom:12px;">
         <button class="btn btn-sm btn-outline" onclick="generateTeamPDF()" style="flex:1;">📄 Takım PDF Raporu</button>
     </div>
@@ -758,6 +784,9 @@
 <div class="history-panel" id="athleteDetailPanel" role="dialog" aria-modal="true" style="width:720px;">
     <div class="h-header"><h2 id="athleteDetailTitle">👤 <span>Sporcu</span></h2><button class="h-close" onclick="closeAthleteDetail()">✕</button></div>
     <div id="athleteProfileContainer"></div>
+    <div style="display:flex;gap:10px;margin-bottom:10px;">
+        <button class="btn btn-sm btn-emerald" onclick="PASS.open()" style="flex:1;">🪪 Kimlik &amp; Postür Analizi</button>
+    </div>
         <div style="display:flex;gap:10px;margin-bottom:10px;">
         <button class="btn btn-sm btn-blue" onclick="generateAthletePDF()" style="flex:1;">📄 PDF Rapor</button>
         <button class="btn btn-sm btn-outline" onclick="startNewSession()" style="flex:1;">🎬 Yeni Test</button>
@@ -1342,7 +1371,7 @@ async function createPose() {
     const parsed = parseInt(rawVal, 10);
     const complexity = Number.isNaN(parsed) ? 1 : parsed;
     if (STATE.pose) { try { await STATE.pose.close(); } catch (_) {} STATE.pose = null; }
-    STATE.pose = new Pose({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${f}` });
+    STATE.pose = new Pose({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${f}` });
     STATE.pose.setOptions({
         modelComplexity: complexity, smoothLandmarks: true,
         minDetectionConfidence: 0.6, minTrackingConfidence: 0.5,
@@ -1446,7 +1475,7 @@ function onPoseResults(results) {
         let lm = results.poseLandmarks;
         if (STATE.mirror) lm = lm.map(p => ({ ...p, x: 1 - p.x }));
         maybeUpdateDetectedOrientation(lm);
-        if (typeof CM !== 'undefined' && CM.run.on) { CM.onFrame(lm, results.poseWorldLandmarks); } else drawSkeleton(lm);
+        if (typeof CM !== 'undefined' && CM.run.on) { CM.onFrame(lm, results.poseWorldLandmarks); } else if (typeof PASS !== 'undefined' && PASS.on) { PASS.onFrame(lm, results.poseWorldLandmarks); } else drawSkeleton(lm);
         if (STATE.mode === 'TRACK') {
             drawTrackOverlay();
             runTrackBiometrics(lm);
@@ -2722,7 +2751,7 @@ async function runPostProcessJob(videoBlob, recordId, mode, trackConfig) {
         const frameDuration = 1 / useFps;
         const totalFrames = Math.round(tempVideo.duration * useFps);
         const hipYHistory = [];
-        const ppPose = new Pose({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${f}` });
+        const ppPose = new Pose({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${f}` });
         ppPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, minDetectionConfidence: 0.5, minTrackingConfidence: 0.4 });
         const offCanvas = document.createElement('canvas');
         offCanvas.width = tempVideo.videoWidth || 640;
@@ -2846,7 +2875,7 @@ async function runTrackPostProcess(videoBlob, recordId, trackConfig) {
         const videoH = tempVideo.videoHeight || 720;
         const scaleX = trackConfig.canvasWidth ? (trackConfig.canvasWidth / videoW) : 1;
         const scaleY = trackConfig.canvasHeight ? (trackConfig.canvasHeight / videoH) : 1;
-        const ppPose = new Pose({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${f}` });
+        const ppPose = new Pose({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${f}` });
         ppPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, minDetectionConfidence: 0.5, minTrackingConfidence: 0.4 });
         const offCanvas = document.createElement('canvas');
         offCanvas.width = videoW; offCanvas.height = videoH;
@@ -3331,7 +3360,7 @@ function setSpeed(s) {
     if (el) { el.style.background = 'var(--accent-blue)'; el.style.color = '#fff'; }
 }
 async function deleteRecord(id) {
-    if (!confirm('Bu analizi silmek istediğinize emin misiniz?')) return;
+    if (!await azConfirm('Bu analizi silmek istediğinize emin misiniz?')) return;
     try {
         const tx = STATE.db.transaction('records', 'readwrite');
         tx.objectStore('records').delete(id);
@@ -3345,16 +3374,12 @@ function exportData() {
     if (req) {
         req.onsuccess = () => {
             const blob = new Blob([JSON.stringify(req.result, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url; a.download = `azythos_backup_${Date.now()}.json`;
-            a.click(); URL.revokeObjectURL(url);
-            showToast('📤 Dışa aktarıldı', 'success');
+            azSave(`azythos_backup_${Date.now()}.json`, blob).then(ok => { if (ok) showToast('📤 Dışa aktarıldı', 'success'); });
         };
     }
 }
-function clearAllData() {
-    if (!confirm('Tüm verileri silmek istediğinize emin misiniz?')) return;
+async function clearAllData() {
+    if (!await azConfirm('Tüm verileri silmek istediğinize emin misiniz?')) return;
     const tx = STATE.db.transaction('records', 'readwrite');
     tx.objectStore('records').clear();
     tx.oncomplete = () => { renderHistory(); showToast('🗑 Temizlendi', 'success'); };
@@ -3392,14 +3417,17 @@ function createAthlete() {
     const input = document.getElementById('newAthleteName');
     const name = (input.value || '').trim();
     if (!name) { showToast('İsim girin', 'warning'); return; }
+    const H = parseFloat(document.getElementById('newAthleteHeight')?.value), W = parseFloat(document.getElementById('newAthleteWeight')?.value);
+    if (!(H >= 100 && H <= 250) || !(W >= 30 && W <= 200)) { showToast('Boy (100-250 cm) ve kilo (30-200 kg) girin', 'warning'); return; }
     const id = name.toLowerCase().replace(/[^a-z0-9]/g, '_') + '_' + Date.now().toString(36);
     STATE.athletes[id] = {
         id, name, created: Date.now(),
-        profile: { height: 175, weight: 75, birthYear: null, position: '', dominantFoot: 'Sağ', team: '', notes: '' },
+        profile: { height: H, weight: W, birthYear: null, position: '', dominantFoot: 'Sağ', team: '', notes: '' },
         sessions: []
     };
-    saveAthletes(); input.value = ''; renderAthletes();
+    saveAthletes(); input.value = ''; document.getElementById('newAthleteHeight').value = ''; document.getElementById('newAthleteWeight').value = ''; renderAthletes();
     showToast(`👤 ${escapeHtml(name)} oluşturuldu`, 'success', 3000);
+    setTimeout(() => PASS.offer(id), 400);
 }
 function renderAthletes() {
     const list = document.getElementById('athletesList');
@@ -3417,7 +3445,7 @@ function renderAthletes() {
                     ${p.height ? `📏 ${p.height}cm` : ''} ${p.weight ? `· ⚖️ ${p.weight}kg` : ''}
                     ${p.position ? `· ⚽ ${escapeHtml(p.position)}` : ''}
                 </div>
-                <div class="hi-res" style="margin-top:4px;">${a.sessions.length} oturum · ${a.sessions.reduce((s, x) => s + (x.tests?.length || 0), 0)} test</div>
+                <div class="hi-res" style="margin-top:4px;">${a.passport ? '🪪 Kimlikli · ' : ''}${a.sessions.length} oturum · ${a.sessions.reduce((s, x) => s + (x.tests?.length || 0), 0)} test</div>
                 <div class="hi-actions">
                     <button class="btn btn-sm btn-outline" onclick="event.stopPropagation();deleteAthlete('${escapeAttr(a.id)}')">🗑 Sil</button>
                     <button class="btn btn-sm btn-blue" onclick="event.stopPropagation();openAthleteDetail('${escapeAttr(a.id)}')">Detay →</button>
@@ -3426,8 +3454,8 @@ function renderAthletes() {
         `;
     }).join('');
 }
-function deleteAthlete(id) {
-    if (!confirm('Sporcuyu ve tüm testlerini silmek istediğinize emin misiniz?')) return;
+async function deleteAthlete(id) {
+    if (!await azConfirm('Sporcuyu ve tüm testlerini silmek istediğinize emin misiniz?')) return;
     delete STATE.athletes[id]; saveAthletes(); renderAthletes();
     if (STATE.currentAthlete === id) {
         STATE.currentAthlete = null; STATE.currentSessionId = null; STATE.sessionBuffer = [];
@@ -3576,8 +3604,8 @@ function renderSessions() {
         `;
     }).join('');
 }
-function deleteSession(athleteId, sessionDate) {
-    if (!confirm('Bu oturumu silmek istediğinize emin misiniz?')) return;
+async function deleteSession(athleteId, sessionDate) {
+    if (!await azConfirm('Bu oturumu silmek istediğinize emin misiniz?')) return;
     const a = STATE.athletes[athleteId];
     if (!a) return;
     a.sessions = a.sessions.filter(s => s.date !== sessionDate);
@@ -3776,7 +3804,7 @@ async function generateAthletePDF() {
             doc.text(`Sayfa ${i} / ${pc}`, pageW - margin, pageH - 8, { align: 'right' });
         }
         const safeName = a.name.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_\-]/g, '');
-        doc.save(`Azythos_${safeName}_${new Date().toISOString().slice(0, 10)}.pdf`);
+        azSave(`Azythos_${safeName}_${new Date().toISOString().slice(0, 10)}.pdf`, doc.output('blob'));
         showToast(`✅ PDF indirildi`, 'success', 5000);
     } catch (err) {
         console.error('[PDF]', err);
@@ -4334,7 +4362,7 @@ async function generateSessionPDF(athleteId, sessionDate) {
             y += h + 8;
         });
         const safeName = a.name.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_\-]/g, '');
-        doc.save(`Azythos_${safeName}_session_${new Date(session.date).toISOString().slice(0, 10)}.pdf`);
+        azSave(`Azythos_${safeName}_session_${new Date(session.date).toISOString().slice(0, 10)}.pdf`, doc.output('blob'));
         showToast(`✅ Oturum PDF indirildi`, 'success', 4000);
     } catch (err) { console.error('[Session PDF]', err); showToast('❌ Oturum PDF oluşturulamadı', 'error', 5000); }
 }
@@ -4389,7 +4417,7 @@ async function generateTeamPDF() {
             });
         } catch (e) { rows.forEach((r, i) => doc.text(r.join('  |  '), margin, 45 + i * 5)); }
         for (const a of withData) { doc.addPage(); drawExecutiveSummary(doc, a, pageW, margin); }
-        doc.save(`Azythos_Team_${new Date().toISOString().slice(0, 10)}.pdf`);
+        azSave(`Azythos_Team_${new Date().toISOString().slice(0, 10)}.pdf`, doc.output('blob'));
         showToast(`✅ Takım PDF indirildi (${withData.length} sporcu)`, 'success', 5000);
     } catch (err) {
         console.error('[Team PDF]', err);
@@ -5075,11 +5103,7 @@ function exportTrackCSV() {
         result.phases.forEach(p => { csv += `${p.name},${p.startT.toFixed(1)},${p.endT.toFixed(1)},${p.avgSpeed}\n`; });
     }
     const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `azythos-track-${track.template}-${Date.now()}.csv`; a.click();
-    URL.revokeObjectURL(url);
-    showToast('📤 CSV indirildi', 'success', 2000);
+    azSave(`azythos-track-${track.template}-${Date.now()}.csv`, blob).then(ok => { if (ok) showToast('📤 CSV indirildi', 'success', 2000); });
 }
 function saveTrackSession(result, track, blob) {
     const hasAthlete = STATE.currentAthlete && STATE.athletes[STATE.currentAthlete];
@@ -5537,14 +5561,7 @@ function downloadAthleteJSON(mode) {
 
     try {
         const blob = new Blob([JSON.stringify(pkg, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+        azSave(filename, blob);
 
         const sizeKB = (blob.size / 1024).toFixed(1);
         const label = mode === 'team' ? '🎯 Hocaya gönderim' : '📤 Bireysel paylaşım';
@@ -5579,7 +5596,7 @@ async function importAthleteJSON(file) {
             delete clean.checksum;
             const computed = computeShareChecksum(clean);
             if (computed && computed !== pkg.checksum) {
-                const ok = confirm('⚠️ Dosya bütünlüğü şüpheli (checksum uyuşmuyor).\n\nYine de ithal edilsin mi?');
+                const ok = await azConfirm('⚠️ Dosya bütünlüğü şüpheli (checksum uyuşmuyor).\n\nYine de ithal edilsin mi?');
                 if (!ok) return;
             }
         }
@@ -5589,7 +5606,7 @@ async function importAthleteJSON(file) {
         const isDuplicate = !!STATE.athletes[athleteId];
 
         if (isDuplicate) {
-            const merge = confirm(`${a.name} zaten kayıtlı.\n\nTamam = Mevcut sporcuya yeni oturumları ekle\nİptal = Ayrı yeni sporcu olarak ekle`);
+            const merge = await azConfirm(`${a.name} zaten kayıtlı.\n\nTamam = Mevcut sporcuya yeni oturumları ekle\nİptal = Ayrı yeni sporcu olarak ekle`);
             if (!merge) athleteId = athleteId + '_imported_' + Date.now().toString(36);
         }
 
@@ -5702,7 +5719,7 @@ async function importRecordsBackup(records) {
         showToast('⚠️ Dosyada kayıt yok', 'warning', 4000);
         return;
     }
-    const ok = confirm(`${records.length} kayıt bulundu.\n\nİthal edilsin mi?\n(Aynı ID'ye sahip kayıtlar atlanacak)`);
+    const ok = await azConfirm(`${records.length} kayıt bulundu.\n\nİthal edilsin mi?\n(Aynı ID'ye sahip kayıtlar atlanacak)`);
     if (!ok) return;
 
     try {
@@ -5880,10 +5897,192 @@ window.unifiedImportFileChange = unifiedImportFileChange;
 window.importRecordsBackup = importRecordsBackup;
 
 // =============================================================
+// 🪪 Atlet Pasaportu — kalibrasyon (3,5 sn düz dur) + 3B kimlik kartı
+// =============================================================
+var PASS = (function () {
+    const $ = id => document.getElementById(id), f1 = v => +(+v).toFixed(1);
+    const med = a => { const s = a.filter(isFinite).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
+    const KEY = [0, 11, 12, 23, 24, 25, 26, 27, 28];
+    const CONN = [[11, 12], [11, 23], [12, 24], [23, 24], [11, 13], [13, 15], [12, 14], [14, 16], [23, 25], [25, 27], [27, 31], [24, 26], [26, 28], [28, 32]];
+    const S = { on: false, id: null, fr: [], stable: 0, last: null, tPrev: 0, msg: '' };
+    const NEED = 3.5;
+    function start(id) {
+        const a = STATE.athletes[id]; if (!a) return;
+        if (!STATE.cameraReady) { showToast('Kalibrasyon için kamerayı açın', 'warning'); openPermOverlay(); return; }
+        if (STATE.mode !== 'IDLE' && STATE.mode !== 'FINISH') { showToast('Önce mevcut testi bitirin', 'warning'); return; }
+        try { closeAthletes(); closeAthleteDetail(); } catch (_) {}
+        Object.assign(S, { on: true, id, fr: [], stable: 0, last: null, tPrev: 0, msg: '' });
+        STATE.mode = 'CALIB'; STATE.currentMode = 'calib'; STATE.brain.calib = {};
+        if (typeof scrollToCameraView === 'function') scrollToCameraView();
+        speak('Kameraya dönün, kollar yanda, düz ve sabit durun.');
+        showToast('🪪 Baştan ayağa görünün, düz ve sabit durun (3-4 sn)', 'info', 4000);
+    }
+    function offer(id) {
+        azConfirm('🪪 Kalibrasyon yapalım mı?\n\nKameraya dönük, kollar yanda 3-4 saniye düz ve sabit durun. Kemik oranlarınız ve postürünüzden Atlet Pasaportu oluşturulur.').then(ok => { if (ok) start(id); });
+    }
+    function stop() { S.on = false; if (STATE.mode === 'CALIB') { STATE.mode = 'IDLE'; STATE.currentMode = ''; } }
+    const d3 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    function onFrame(lm, wl) {
+        const t = performance.now(), dt = S.tPrev ? Math.min(.2, (t - S.tPrev) / 1000) : 0; S.tPrev = t;
+        const vis = KEY.every(i => lm[i] && lm[i].visibility > .6);
+        let still = false, front = true;
+        if (vis) {
+            if (S.last) { let d = 0; KEY.forEach(i => d += Math.abs(lm[i].x - S.last[i].x) + Math.abs(lm[i].y - S.last[i].y)); still = d / KEY.length < .012; }
+            S.last = lm.map(p => ({ x: p.x, y: p.y }));
+            if (wl) {
+                const AR = canvas.width / canvas.height, w2 = Math.hypot((lm[11].x - lm[12].x) * AR, lm[11].y - lm[12].y), h2 = Math.abs(lm[0].y - (lm[29].y + lm[30].y) / 2) || 1;
+                const pt = i => [wl[i].x, wl[i].y, wl[i].z], hm = [(wl[29].x + wl[30].x) / 2, (wl[29].y + wl[30].y) / 2, (wl[29].z + wl[30].z) / 2];
+                const r3 = d3(pt(11), pt(12)) / (d3(pt(0), hm) || 1);
+                front = (w2 / h2) >= .8 * r3;
+            }
+        }
+        if (vis && still && front) {
+            S.stable += dt; S.msg = 'Harika, sabit kal…';
+            if (S.fr.length < 150) { const a = new Float32Array(66), w = new Float32Array(99); lm.forEach((p, i) => { a[i * 2] = p.x; a[i * 2 + 1] = p.y; }); if (wl) wl.forEach((p, i) => { w[i * 3] = p.x; w[i * 3 + 1] = p.y; w[i * 3 + 2] = p.z; }); S.fr.push({ a, w }); }
+        } else { S.stable = 0; S.fr = []; S.msg = !vis ? 'Baştan ayağa tüm vücut görünsün' : !front ? 'Kameraya tam karşı dönün' : 'Kıpırdamadan durun'; }
+        draw(lm);
+        if (S.stable >= NEED && S.fr.length >= 30) finish();
+    }
+    function draw(lm) {
+        const w = canvas.width, h = canvas.height, ok = S.stable > 0;
+        ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = ok ? '#10b981' : '#ffffff'; ctx.lineWidth = ok ? 6 : 4;
+        CONN.forEach(([a, b]) => { const p = lm[a], q = lm[b]; if (p && q && p.visibility > .6 && q.visibility > .6) { ctx.beginPath(); ctx.moveTo(p.x * w, p.y * h); ctx.lineTo(q.x * w, q.y * h); ctx.stroke(); } });
+        const fs = Math.round(w / 26); ctx.font = `700 ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = ok ? '#34d399' : '#fff';
+        ctx.fillText('🪪 Kalibrasyon: ' + S.msg, w / 2, fs * 1.6);
+        const bw = w * .6, bx = (w - bw) / 2, by = h - fs * 2;
+        ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(bx, by, bw, fs * .6);
+        ctx.fillStyle = '#10b981'; ctx.fillRect(bx, by, bw * Math.min(1, S.stable / NEED), fs * .6);
+        ctx.restore();
+    }
+    function finish() {
+        const a = STATE.athletes[S.id], H = a.profile.height || 175, fr = S.fr;
+        const W = [], A = [];
+        for (let i = 0; i < 33; i++) { W.push([0, 1, 2].map(k => med(fr.map(f => f.w[i * 3 + k])))); A.push([0, 1].map(k => med(fr.map(f => f.a[i * 2 + k])))); }
+        const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, ((p[2] || 0) + (q[2] || 0)) / 2];
+        const stat3 = d3(W[0], mid(W[29], W[30])) || 1, k = (H * .93) / stat3, L = (p, q) => d3(W[p], W[q]) * k;
+        const pair = (l, r) => { const x = (l + r) / 2; return { v: f1(x), asym: f1(x ? 100 * Math.abs(l - r) / x : 0) }; };
+        const shW = L(11, 12), hipW = L(23, 24), torso = d3(mid(W[11], W[12]), mid(W[23], W[24])) * k;
+        const arm = pair(L(11, 13), L(12, 14)), fore = pair(L(13, 15), L(14, 16)), thigh = pair(L(23, 25), L(24, 26)), shin = pair(L(25, 27), L(26, 28)), foot = pair(L(29, 31), L(30, 32));
+        const bones = [['Omuz genişliği', shW], ['Kalça genişliği', hipW], ['Gövde (omuz→kalça)', torso], ['Üst kol', arm.v, arm.asym], ['Ön kol', fore.v, fore.asym], ['Uyluk (femur)', thigh.v, thigh.asym], ['Baldır (tibia)', shin.v, shin.asym], ['Ayak', foot.v, foot.asym]].map(b => ({ n: b[0], cm: f1(b[1]), pct: f1(100 * b[1] / H), asym: b[2] == null ? null : b[2] }));
+        const legPct = 100 * (thigh.v + shin.v) / H, torPct = 100 * torso / H, tf = shin.v / (thigh.v || 1), span = (shW + 2 * (arm.v + fore.v) + 2 * .108 * H) / H, sh = shW / (hipW || 1);
+        const lab = (v, lo, hi, a, b, c) => v < lo ? a : v > hi ? b : c;
+        const ratios = [
+            { n: 'Bacak / Boy', v: f1(legPct) + ' %', t: lab(legPct, 46, 50, 'Bacaklar boya göre kısa: alçak ağırlık merkezi, squat ve yön değiştirmede avantaj.', 'Bacaklar uzun: adım boyu ve sprint kaldıracı avantajlı; derin çömelmede kalça hareketliliği önemli.', 'Bacak boyu dengeli (boyun yaklaşık yarısı).') },
+            { n: 'Gövde / Boy', v: f1(torPct) + ' %', t: lab(torPct, 29, 33, 'Gövde kısa, bacak ağırlıklı yapı.', 'Gövde uzun: squatta öne eğilme eğilimi olabilir.', 'Gövde oranı dengeli.') },
+            { n: 'Baldır / Uyluk', v: tf.toFixed(2), t: lab(tf, .8, .88, 'Uyluk baldırdan belirgin uzun: squatta gövde öne eğilir, kalça baskın çalışır.', 'Baldır uzun: sıçrama ve sprintte kaldıraç avantajı; çömelmede diz öne gider.', 'Uyluk ve baldır dengeli.') },
+            { n: 'Kol açıklığı / Boy', v: span.toFixed(2), t: lab(span, .98, 1.03, 'Kol açıklığı boydan kısa.', 'Kollar uzun: kürek, kalecilik, basketbol gibi dallarda avantaj.', 'Kol açıklığı boyla uyumlu.') },
+            { n: 'Omuz / Kalça genişliği', v: sh.toFixed(2), t: lab(sh, 1.15, 1.5, 'Omuz ve kalça birbirine yakın (dikdörtgen yapı).', 'Belirgin V yapı: omuz kalçadan çok geniş.', 'Standart omuz-kalça oranı.') }
+        ];
+        // Postür (ön görüntü, 2B): cm'ye boy üzerinden çevrilir
+        const AR = canvas.width / canvas.height, hv = Math.abs(A[0][1] - (A[29][1] + A[30][1]) / 2) || .7, cpu = H * .93 / hv;
+        const X = i => A[i][0] * AR * cpu, Y = i => A[i][1] * cpu, post = [];
+        const add = (n, v, thr, txt, okTxt) => post.push({ n, v: f1(v), ok: Math.abs(v) <= thr, t: Math.abs(v) <= thr ? okTxt : txt });
+        const shD = Y(11) - Y(12), hpD = Y(23) - Y(24);
+        add('Omuz hizası', shD, 1.5, `${shD > 0 ? 'Sol' : 'Sağ'} omuz ${Math.abs(f1(shD))} cm daha aşağıda.`, 'Omuzlar aynı hizada.');
+        add('Kalça hizası', hpD, 1.2, `${hpD > 0 ? 'Sol' : 'Sağ'} kalça ${Math.abs(f1(hpD))} cm daha aşağıda.`, 'Kalçalar aynı hizada.');
+        const trunk = (X(11) + X(12)) / 2 - (X(23) + X(24)) / 2, head = X(0) - (X(11) + X(12)) / 2;
+        add('Gövde yan kayması', trunk, 2, `Omuz hattı kalçaya göre ${Math.abs(f1(trunk))} cm yana kaymış.`, 'Gövde kalçanın üzerinde dik.');
+        add('Baş yan kayması', head, 2.5, `Baş omuz ortasına göre ${Math.abs(f1(head))} cm yana kaymış.`, 'Baş omuz ortasında.');
+        const xm = (A[23][0] + A[24][0]) / 2;
+        [['Sol', 23, 25, 27], ['Sağ', 24, 26, 28]].forEach(([nm, h, kn, an]) => {
+            const xl = A[h][0] + (A[an][0] - A[h][0]) * (A[kn][1] - A[h][1]) / ((A[an][1] - A[h][1]) || 1), dev = (A[kn][0] - xl) * AR * cpu * Math.sign(xm - A[h][0]);
+            add(nm + ' diz hizası', dev, 2, dev > 0 ? `${nm} diz içe doğru (X bacak eğilimi) ${f1(dev)} cm.` : `${nm} diz dışa doğru (O bacak eğilimi) ${Math.abs(f1(dev))} cm.`, 'Diz, kalça-ayak bileği hattında.');
+        });
+        const warns = post.filter(p => !p.ok).length, score = Math.max(40, 100 - warns * 12);
+        let hsh = 0; for (const c of a.id) hsh = (hsh * 31 + c.charCodeAt(0)) >>> 0;
+        a.passport = { no: 'AZ' + String(hsh % 10000000).padStart(7, '0'), date: Date.now(), H, bones, ratios, post, score, sk: A.map(p => [+p[0].toFixed(3), +p[1].toFixed(3)]) };
+        saveAthletes(); stop(); try { renderAthletes(); } catch (_) {}
+        speak('Kalibrasyon tamamlandı.'); showToast('🪪 Atlet Pasaportu oluşturuldu', 'success', 3000);
+        open(a.id);
+    }
+    // ---------- Kimlik kartı ----------
+    const esc = s => escapeHtml(String(s));
+    function open(id) {
+        id = id || STATE.currentAthlete; const a = STATE.athletes[id];
+        if (!a) { showToast('Önce bir sporcu seçin', 'warning'); return; }
+        if (!a.passport) { azConfirm('Bu sporcu için kalibrasyon yok. Şimdi yapalım mı?').then(ok => ok && start(id)); return; }
+        const p = a.passport, pr = a.profile || {}, age = pr.birthYear ? new Date().getFullYear() - pr.birthYear : '—', bmi = f1((pr.weight || 75) / Math.pow((pr.height || 175) / 100, 2));
+        const asc = s => s.toUpperCase().replace(/Ç/g, 'C').replace(/Ğ/g, 'G').replace(/İ/g, 'I').replace(/Ö/g, 'O').replace(/Ş/g, 'S').replace(/Ü/g, 'U').replace(/[^A-Z ]/g, '').trim().replace(/ +/g, '<');
+        const mrz1 = ('P<AZY' + asc(a.name) + '<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<').slice(0, 30), mrz2 = (p.no + '<' + (pr.height || 0) + 'CM<' + (pr.weight || 0) + 'KG<<' + new Date(p.date).toISOString().slice(2, 10).replace(/-/g, '') + '<<<<<<<<<<<<<<<<<<<<<<<<').slice(0, 30);
+        const fld = (l, v) => `<div><small>${l}</small><b>${esc(v)}</b></div>`;
+        let m = $('ppModal'); if (!m) { m = document.createElement('div'); m.id = 'ppModal'; m.className = 'pp-m'; document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m) m.style.display = 'none'; }); }
+        m.style.display = 'flex';
+        m.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+  <div class="pp-wrap" id="ppWrap"><div class="pp-card" id="ppCard">
+   <div class="pp-face pp-front"><div class="pp-h"><span>AZYTHOS MOTION</span><b>ATLET PASAPORTU</b></div>
+    <div class="pp-row"><canvas id="ppPhoto" class="pp-photo" width="150" height="200"></canvas>
+     <div class="pp-fields">${fld('AD SOYAD', a.name)}${fld('PASAPORT NO', p.no)}${fld('BOY / KİLO', (pr.height || '—') + ' cm / ' + (pr.weight || '—') + ' kg')}${fld('YAŞ / BKİ', age + ' / ' + bmi)}</div></div>
+    <div class="pp-grid">${fld('MEVKİ', pr.position || '—')}${fld('BASKIN AYAK', pr.dominantFoot || '—')}${fld('KALİBRASYON', new Date(p.date).toLocaleDateString('tr-TR'))}${fld('POSTÜR SKORU', p.score + ' / 100')}</div>
+    <div class="pp-mrz">${esc(mrz1)}<br>${esc(mrz2)}</div><div class="pp-shine"></div></div>
+   <div class="pp-face pp-back"><div class="pp-h"><span>VÜCUT & POSTÜR ANALİZİ</span><b>${p.score}/100</b></div>
+    <div class="pp-sec">🦴 Kemik uzunlukları <small>(boya göre kamera tahmini)</small></div>
+    ${p.bones.map(b => `<div class="pp-bone"><span>${esc(b.n)}</span><i style="width:${Math.min(100, b.pct * 3.2)}%"></i><b>${b.cm} cm · %${b.pct}</b>${b.asym != null && b.asym > 5 ? `<em>⚠️ S/S fark %${b.asym}</em>` : ''}</div>`).join('')}
+    <div class="pp-sec">📐 Oranlar — ne anlama gelir?</div>
+    ${p.ratios.map(r => `<div class="pp-it"><b>${esc(r.n)}: ${esc(r.v)}</b><span>${esc(r.t)}</span></div>`).join('')}
+    <div class="pp-sec">🧍 Postür analizi</div>
+    ${p.post.map(r => `<div class="pp-it"><b>${r.ok ? '✅' : '⚠️'} ${esc(r.n)}</b><span>${esc(r.t)}</span></div>`).join('')}
+    <div class="pp-note">Kamera ölçümüdür; tıbbi tanı değildir. Doğruluk için kameraya tam karşı, kollar yanda ve baştan ayağa görünerek kalibre edin.</div><div class="pp-shine"></div></div>
+  </div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+   <button class="btn btn-sm btn-blue" onclick="PASS.flip()">↻ Çevir</button>
+   <button class="btn btn-sm btn-emerald" onclick="PASS.recal('${escapeAttr(id)}')">🎯 Yeniden Kalibre Et</button>
+   <button class="btn btn-sm btn-outline" onclick="document.getElementById('ppModal').style.display='none'">Kapat</button></div></div>`;
+        const c = $('ppPhoto').getContext('2d'), sk = p.sk, xs = sk.map(q => q[0]), ys = sk.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), sc = Math.min(130 / ((x1 - x0) || 1), 180 / ((y1 - y0) || 1)), ox = 75 - ((x0 + x1) / 2) * sc, oy = 100 - ((y0 + y1) / 2) * sc;
+        c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(0, 0, 150, 200); c.strokeStyle = '#34d399'; c.lineWidth = 3; c.lineCap = 'round';
+        CONN.concat([[0, 11], [0, 12]]).forEach(([i, j]) => { c.beginPath(); c.moveTo(sk[i][0] * sc + ox, sk[i][1] * sc + oy); c.lineTo(sk[j][0] * sc + ox, sk[j][1] * sc + oy); c.stroke(); });
+        c.fillStyle = '#fff'; [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach(i => { c.beginPath(); c.arc(sk[i][0] * sc + ox, sk[i][1] * sc + oy, 3, 0, 7); c.fill(); });
+        const wrap = $('ppWrap'), card = $('ppCard');
+        wrap.onpointermove = e => { const r = wrap.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; card.style.setProperty('--rx', ((.5 - y) * 16) + 'deg'); card.style.setProperty('--ry', ((x - .5) * 22) + 'deg'); card.querySelectorAll('.pp-shine').forEach(s => s.style.setProperty('--mx', (x * 100) + '%')); };
+        wrap.onpointerleave = () => { card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); };
+    }
+    let fl = 0;
+    function flip() { const c = $('ppCard'); if (!c) return; fl = fl ? 0 : 180; c.classList.add('flipping'); c.style.setProperty('--fl', fl + 'deg'); setTimeout(() => c.classList.remove('flipping'), 750); }
+    function recal(id) { $('ppModal').style.display = 'none'; start(id); }
+    return { get on() { return S.on; }, set on(v) { if (!v) stop(); }, onFrame, start, offer, open, flip, recal };
+})();
+window.PASS = PASS;
+
+// =============================================================
+// Yayın uyumu: sayfa içi onay penceresi ve dosya kaydetme
+// =============================================================
+function azConfirm(msg) {
+    return new Promise(resolve => {
+        const ov = document.createElement('div');
+        ov.style.cssText = 'position:fixed;inset:0;z-index:20000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;';
+        const box = document.createElement('div');
+        box.style.cssText = 'background:var(--bg-secondary,#111827);color:var(--text-primary,#fff);border:1px solid var(--border-subtle,rgba(255,255,255,.1));border-radius:14px;padding:18px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6);';
+        const t = document.createElement('div');
+        t.style.cssText = 'white-space:pre-line;font-size:14px;line-height:1.5;margin-bottom:14px;';
+        t.textContent = String(msg);
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;';
+        const done = v => { ov.remove(); resolve(v); };
+        const mk = (label, cls, v) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm ' + cls; b.textContent = label; b.onclick = () => done(v); return b; };
+        row.appendChild(mk('İptal', 'btn-outline', false));
+        row.appendChild(mk('Tamam', 'btn-emerald', true));
+        box.appendChild(t); box.appendChild(row); ov.appendChild(box); document.body.appendChild(ov);
+    });
+}
+async function azSave(filename, blob) {
+    let d = null;
+    try { if (typeof claude !== 'undefined' && claude.use) d = await claude.use('downloads'); } catch (_) {}
+    if (d) {
+        try { await d.save({ filename, data: blob }); return true; }
+        catch (e) { if (!e || e.code !== 'declined') showToast('❌ Dosya kaydedilemedi' + (e && e.message ? ': ' + e.message : ''), 'error', 4000); return false; }
+    }
+    try { // bağımsız HTML dosyası olarak açıldığında klasik indirme
+        const url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        return true;
+    } catch (_) { return false; }
+}
+
+// =============================================================
 // ⛔ Testi İptal Et — takılan/hatalı testten sayfayı yenilemeden çıkış
 // =============================================================
-function cancelCurrentTest(force) {
-    if (!force && !confirm('Test iptal edilsin mi?\nBu testin kaydı saklanmayacak.')) return;
+async function cancelCurrentTest(force) {
+    if (!force && !await azConfirm('Test iptal edilsin mi?\nBu testin kaydı saklanmayacak.')) return;
     const S = STATE, $ = id => document.getElementById(id);
     S._cancelledAt = Date.now();
     if (S.finishTimer) { clearTimeout(S.finishTimer); S.finishTimer = null; }
@@ -5894,6 +6093,7 @@ function cancelCurrentTest(force) {
     S.recorder = null; S.stream = null; S.chunks = []; S.isRecording = false;
     // Özel Hareket Stüdyosu
     try { if (typeof CM !== 'undefined') { CM.run.on = false; CM.run.st = 'IDLE'; } } catch (_) {}
+    try { if (typeof PASS !== 'undefined') PASS.on = false; } catch (_) {}
     // Koşu Alanı
     const t = S.brain && S.brain.track;
     if (t) { t.runtime.phase = 'STANDBY'; t._finalized = true; t.frames = []; t.events = []; }
