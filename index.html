@@ -1145,7 +1145,7 @@ function computeRFD({ hipMap, bodyWeightKg, analysisStartFrame, analysisEndFrame
     return { rfdNs: Math.round(maxRFD), rfdNsPerKg: Math.round(maxRFD / bodyWeightKg) };
 }
 function computeRSI(jumpHeightCm, groundContactMs) {
-    if (!groundContactMs || groundContactMs <= 0) return 0;
+    if (!groundContactMs || groundContactMs < 60 || groundContactMs > 1000) return 0; // gerçekçi olmayan temas süresi → RSI üretme
     return +((jumpHeightCm / 100) / (groundContactMs / 1000)).toFixed(2);
 }
 
@@ -2019,6 +2019,7 @@ function calcDropJump(lm) {
     if (dt > 0 && dt < 200) {
         const vRaw = (hip - (b.lastHip ?? hip)) / dt;
         b.v = b.v === undefined ? vRaw : b.v * 0.65 + vRaw * 0.35;
+        b.vf = b.vf === undefined ? vRaw : b.vf * 0.4 + vRaw * 0.6; // hafif yumuşatılmış hız: temas/kalkış zirvelerini daha az geciktirir
     }
     b.lastHip = hip; b.lastTime = now;
     if (!b.hipMap) b.hipMap = [];
@@ -2042,20 +2043,27 @@ function calcDropJump(lm) {
     }
     if (!b.touched) {
         if (hip > (b.deepestY || 0)) { b.deepestY = hip; b.deepestTime = now; }
-        if (b.deepestTime && (now - b.deepestTime > 60) && Math.abs(b.v || 0) < 0.00015) {
-            b.touched = true; b.touchTime = b.deepestTime; b.groundY = b.deepestY;
+        if ((b.vf || 0) > (b.vDownMax || 0)) { b.vDownMax = b.vf; b.vDownTime = now; } // iniş hızı zirvesi ≈ ayağın yere değdiği an
+        if (b.deepestTime && (now - b.deepestTime > 30) && hip < b.deepestY - 0.008 && (b.vDownMax || 0) > 0.0004) { // en alçak noktadan sonra kalça yükselmeye başladı (anında sıçrayan sporcuda hız asla sıfırda beklemez)
+            b.touched = true; b.touchTime = b.vDownTime || b.deepestTime; b.groundY = b.deepestY;
         }
         return;
     }
     if (!b.isUp) {
-        if (b.v < -0.0012) { b.isUp = true; b.jumpTime = now; b.topH = 0; b.groundContactMs = now - b.touchTime; }
+        if ((b.vf || 0) < (b.vUpMax || 0)) { b.vUpMax = b.vf; b.vUpTime = now; }
+        if ((b.vUpMax || 0) < -0.0006 && b.vf > 0.85 * b.vUpMax) { // çıkış hızı zirveyi geçti → kalkış (zirve + ~40 ms)
+            b.isUp = true; b.jumpTime = b.vUpTime + 40; b.topH = 0; b.groundContactMs = b.jumpTime - b.touchTime;
+            const tj = b.jumpTime - (b.testStartTime || 0), hm = b.hipMap || []; let ty = hip;
+            for (let k = hm.length - 1; k >= 0; k--) { if (hm[k].t <= tj) { ty = hm[k].y; break; } }
+            b.takeY = ty; // kalçanın kalkış anındaki yüksekliği (iniş bu seviyeye dönünce)
+        }
         return;
     }
     const aboveGround = b.groundY - hip;
     if (aboveGround > b.topH) b.topH = aboveGround;
     const troCm = Math.round(b.topH * heightCm * 0.92);
     updateTelemetry('Drop Jump', `${troCm} cm`, `Yerde: ${Math.round(now - b.touchTime)}ms`);
-    if (aboveGround < 0.015 && (now - b.jumpTime > 250)) {
+    if (b.v > 0 && hip >= b.takeY - 0.004 && (now - b.jumpTime > 200)) { // kalça kalkış seviyesine dönünce iniş
         const flightSec = (now - b.jumpTime) / 1000;
         const jumpHeightCm = computeJumpHeightFromFlight(flightSec);
         const bodyWeight = getAthleteWeight('dropjumpBodyWeight');
@@ -2088,6 +2096,7 @@ function calcDropJump(lm) {
         STATE.metrics.push(`${result.index}. dropjump: ${jumpHeightCm}cm · RSI ${rsi}`);
         b.isUp = false; b.touched = false; b.stepOffDetected = false;
         b.topH = 0; b.deepestY = 0; b.deepestTime = 0;
+        b.vDownMax = 0; b.vUpMax = 0; b.takeY = undefined; b.vf = undefined;
         b.baseYLocked = false; b.baselineBuffer = [];
         b.hipMap = []; b.testStartTime = now;
         updateProgress();
@@ -2717,6 +2726,30 @@ function updateQueueBadge() {
         else hud.style.display = 'none';
     }
 }
+// Drop jump olayları (kalça-y serisinden): kutudan iniş → temas → en alçak nokta → kalkış → tepe → iniş
+function detectDropJumpEvents(raw, baseY, fps) {
+    const n = raw.length; if (n < fps) return null;
+    const y = raw.slice(); let last = null;
+    for (let i = 0; i < n; i++) { if (y[i] == null || isNaN(y[i])) y[i] = last; else last = y[i]; }
+    const f0 = y.find(v => v != null); if (f0 == null) return null;
+    for (let i = 0; i < n && y[i] == null; i++) y[i] = f0;
+    const s = y.map((_, i) => { let a = 0, c = 0; for (let k = -1; k <= 1; k++) { const j = i + k; if (j >= 0 && j < n) { a += y[j]; c++; } } return a / c; });
+    const dt = 1 / fps, v = s.map((_, i) => { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); return (s[b] - s[a]) / ((b - a) * dt); }); // + = aşağı
+    let step = -1; for (let i = 0; i < n; i++) if (s[i] - baseY > 0.04 && v[i] > 0.3) { step = i; break; }
+    if (step < 0) return null;
+    let bottom = -1, vmax = 0; for (let i = step; i < n - 1; i++) { if (v[i] > vmax) vmax = v[i]; if (vmax > 0.5 && v[i] <= 0) { bottom = i; break; } }
+    if (bottom < 0) return null;
+    let touch = step; for (let i = step; i <= bottom; i++) if (v[i] > v[touch]) touch = i;
+    const endTo = Math.min(n - 2, bottom + Math.round(0.6 * fps));
+    let peak = bottom; for (let i = bottom; i <= endTo; i++) if (v[i] < v[peak]) peak = i;
+    if (peak <= bottom || v[peak] > -0.3) return null;
+    const take = Math.min(n - 2, peak + Math.round(0.04 * fps)); // kalkış ≈ en yüksek çıkış hızı + 40 ms (son uzanma/yüksüzlenme)
+    const lim = Math.min(n - 1, take + Math.round(1.2 * fps));
+    let apex = take; for (let i = take; i <= lim; i++) if (s[i] < s[apex]) apex = i;
+    let land = -1; for (let i = apex; i <= lim; i++) if (s[i] >= s[take] - 0.004) { land = i; break; }
+    if (land < 0 || apex === take) return null;
+    return { step, touch, bottom, takeoff: take, apex, landing: land, apexRise: s[take] - s[apex] };
+}
 function findStableBaseline(hipYHistory, fps) {
     const winSize = Math.max(8, Math.round(fps * 0.5));
     const searchLimit = Math.min(hipYHistory.length - winSize, Math.round(fps * 3));
@@ -2782,7 +2815,9 @@ async function runPostProcessJob(videoBlob, recordId, mode, trackConfig) {
         const hipCmHistory = hipYHistory.map((y, i) => ({ t: i * frameDuration * 1000, cm: y !== null ? +((baseY - y) * userHeight * 0.92).toFixed(2) : null }));
         const TAKEOFF_TH = 0.045, LANDING_TH = 0.015;
         let takeoffFrame = -1, landingFrame = -1, topH = 0, pushStartFrame = 0;
-        for (let i = 0; i < hipYHistory.length; i++) {
+        const DJ = (mode === 'dropjump') ? detectDropJumpEvents(hipYHistory, baseY, useFps) : null;
+        if (DJ) { takeoffFrame = DJ.takeoff; landingFrame = DJ.landing; pushStartFrame = DJ.touch; topH = DJ.apexRise; }
+        for (let i = 0; i < hipYHistory.length && !DJ; i++) {
             const y = hipYHistory[i]; if (y === null || isNaN(y)) continue;
             const diff = baseY - y;
             if (diff > topH) topH = diff;
@@ -2809,7 +2844,15 @@ async function runPostProcessJob(videoBlob, recordId, mode, trackConfig) {
         const samozino = computeSamozinoPower({ bodyWeightKg: bodyWeight, jumpHeightCm, pushOffDistanceCm: trochanterCm, pushOffTimeMs: pushOffMs });
         const pushVelocity = computePushVelocity(jumpHeightCm, pushOffMs);
         let rfd = null, groundContactMs = null, touchFrame = -1;
-        if (mode === 'dropjump') {
+        if (mode === 'dropjump' && DJ) {
+            touchFrame = DJ.touch;
+            if (takeoffFrame > touchFrame) {
+                groundContactMs = ((takeoffFrame - touchFrame) / useFps) * 1000;
+                if (groundContactMs > 30 && groundContactMs < 1500) {
+                    rfd = computeRFD({ hipMap: hipCmHistory, bodyWeightKg: bodyWeight, analysisStartFrame: touchFrame, analysisEndFrame: takeoffFrame, fps: useFps });
+                }
+            }
+        } else if (mode === 'dropjump') {
             let bestTouch = -1, deepestY = -Infinity;
             for (let i = Math.max(0, takeoffFrame - Math.round(useFps * 1.5)); i < takeoffFrame; i++) {
                 const y = hipYHistory[i]; if (y === null || isNaN(y)) continue;
@@ -2838,7 +2881,7 @@ async function runPostProcessJob(videoBlob, recordId, mode, trackConfig) {
             flightTimeSec: +flightTimeSec.toFixed(3), fps: useFps, bodyWeightKg: bodyWeight,
             pushOffMs: Math.round(pushOffMs), pushVelocity,
             rfdNs: rfd?.rfdNs || null, rfdNsPerKg: rfd?.rfdNsPerKg || null,
-            rsi: groundContactMs ? computeRSI(jumpHeightCm, groundContactMs) : null,
+            rsi: groundContactMs ? (computeRSI(jumpHeightCm, groundContactMs) || null) : null,
             groundContactMs: groundContactMs ? Math.round(groundContactMs) : null,
             hipMap: downsampleHipMap(hipCmHistory, 3),
             refined: true, processedAt: Date.now(),
@@ -6041,6 +6084,50 @@ var PASS = (function () {
     return { get on() { return S.on; }, set on(v) { if (!v) stop(); }, onFrame, start, offer, open, flip, recal };
 })();
 window.PASS = PASS;
+
+// =============================================================
+// 📋 Test Listesi — sol panelde her mod için hızlı seçim (kaydırmadan geçiş)
+// =============================================================
+var MODENAV = (function () {
+    const NAMES = { jump: 'Sıçrama', dropjump: 'Drop Jump', squat: 'Squat', pushup: 'Push-up', lunge: 'Lunge', deadlift: 'Deadlift', plank: 'Plank', track: 'Koşu', amrap: 'Sınırsız', power: 'Güç', free: 'Serbest', custom: 'Özel Hareket' };
+    const KEY = 'azy_modenav';
+    let sb, nav, cards = [];
+    function iconOf(c) { const i = c.querySelector('.card-title .icon'); return i ? i.textContent.trim() : '•'; }
+    function show(key, save) {
+        cards.forEach(c => { c.style.display = (key === 'all' || c.dataset.nk === key) ? '' : 'none'; });
+        nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === key));
+        if (save !== false) { try { localStorage.setItem(KEY, key); } catch (_) {} }
+        sb.scrollTop = 0;
+        const on = nav.querySelector('button.on'); if (on) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2; // telefonda seçili düğmeyi ortala
+    }
+    function init() {
+        sb = document.getElementById('sidebar'); if (!sb || document.getElementById('modeNav')) return;
+        cards = Array.from(sb.querySelectorAll(':scope > .card'));
+        const all = cards, firstMode = all.findIndex(c => c.dataset.mode);
+        all.forEach((c, i) => {
+            c.dataset.nk = c.dataset.mode || (c.id === 'cmCard' ? 'custom' : (i < firstMode ? 'ayar' : 'veri'));
+        });
+        const st = document.createElement('style');
+        st.textContent = '#modeNav{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:6px;padding:8px 6px;margin:0 0 2px;background:rgba(10,14,26,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--border-subtle);border-radius:14px;flex:none;width:100%;box-sizing:border-box;align-items:flex-start;align-content:flex-start}'
+            + '#modeNav button{flex:none;display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:999px;border:1px solid var(--border-subtle);background:rgba(255,255,255,.05);color:var(--text-secondary);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}'
+            + '#modeNav button.on{background:linear-gradient(135deg,#10b981,#22d3ee);color:#0a0e1a;border-color:transparent}'
+            + 'body.dev-phone #modeNav{flex-wrap:nowrap;overflow-x:auto}';
+        document.head.appendChild(st);
+        nav = document.createElement('div'); nav.id = 'modeNav'; nav.setAttribute('role', 'tablist');
+        const add = (k, label, icon) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.setAttribute('role', 'tab'); b.textContent = icon + ' ' + label; b.onclick = () => show(k); nav.appendChild(b); };
+        add('all', 'Tümü', '📋');
+        if (cards.some(c => c.dataset.nk === 'ayar')) add('ayar', 'Ayarlar', '⚙️');
+        cards.filter(c => c.dataset.mode || c.dataset.nk === 'custom').forEach(c => add(c.dataset.nk, NAMES[c.dataset.nk] || c.dataset.nk, iconOf(c)));
+        if (cards.some(c => c.dataset.nk === 'veri')) add('veri', 'Veri', '💾');
+        sb.insertBefore(nav, sb.firstChild);
+        let k = 'all'; try { k = localStorage.getItem(KEY) || 'all'; } catch (_) {}
+        if (!nav.querySelector('button[data-k="' + k + '"]')) k = 'all';
+        show(k, false);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+    return { show };
+})();
+window.MODENAV = MODENAV;
 
 // =============================================================
 // Yayın uyumu: sayfa içi onay penceresi ve dosya kaydetme
