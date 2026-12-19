@@ -47,6 +47,7 @@
         .header-btn.violet:hover{background:rgba(139,92,246,.12);box-shadow:0 0 20px rgba(139,92,246,.15)}
         .app-main{display:flex;height:calc(100vh - 72px);padding:16px 20px 20px 20px;gap:20px;overflow:hidden}
         .sidebar{width:460px;min-width:380px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;padding-right:6px;flex-shrink:0}
+        .sidebar>.card{flex-shrink:0}
         .sidebar .card{background:var(--bg-card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:22px 24px;transition:border-color .3s,transform .25s var(--transition-smooth),background .3s;position:relative;overflow:hidden}
         .sidebar .card:hover{border-color:var(--border-active)}.sidebar .card:active{transform:scale(.99)}
         .card-title{font-size:15px;font-weight:700;display:flex;align-items:center;gap:10px;margin-bottom:10px;color:var(--text-primary)}
@@ -451,6 +452,7 @@
     <div class="header-left"><div class="brand-icon" aria-hidden="true">◈</div><div class="brand-text">Azythos <span>Motion</span></div></div>
     <div class="header-right">
         <div class="header-status"><span class="status-dot online" id="sysDot"></span><span class="label-text" id="sysStatusLabel">Sistem Aktif</span></div>
+        <div class="header-status" id="fpsChip" style="display:none;"><span class="label-text" id="fpsChipText"></span></div>
         <button class="header-btn" onclick="openDeviceSelect()" title="Cihaz">📱</button>
         <button class="header-btn" onclick="toggleFullscreen()" title="Tam Ekran (F)">⛶</button>
         <button class="header-btn" onclick="toggleTheme()" title="Tema">🌓</button>
@@ -474,7 +476,8 @@
         <div class="card" style="border-color:var(--accent-cyan);">
             <div class="card-title"><span class="icon">📏</span> Kalibrasyon <span class="badge" id="calibBadge">Global</span></div>
             <div class="control-row"><label>Boy (cm)</label><input type="number" id="userHeight" value="175" min="100" max="250" step="1"></div>
-            <div style="margin-top:8px;font-size:11px;color:var(--text-dim);" id="calibHint">Aktif sporcu seçilirse sporcunun profili kullanılır.</div>
+            <div class="control-row" style="margin-top:6px;"><label>Vücut Ağırlığı (kg)</label><input type="number" id="userWeight" value="75" min="30" max="200" step="0.5" oninput="propagateBodyWeight()"></div>
+            <div style="margin-top:8px;font-size:11px;color:var(--text-dim);" id="calibHint">Boy ve kilo tüm testlerde buradan alınır. Aktif sporcu seçilirse sporcunun profili kullanılır.</div>
         </div>
         <div class="card" style="border-color:var(--accent-cyan);">
             <div class="card-title"><span class="icon">⚙️</span> Sistem Ayarları <span class="badge">v9.9 HİBRİT</span></div>
@@ -491,7 +494,7 @@
             </div>
             <div class="control-row" style="margin-top:10px;padding-top:10px;border-top:1px dashed rgba(251,191,36,.2);">
                 <label style="display:flex;align-items:center;gap:8px;font-weight:700;text-transform:none;color:var(--accent-amber);font-size:12px;cursor:pointer;">
-                    <input type="checkbox" id="goldStandardToggle" checked onchange="updateGoldStandard()">🏆 Altın Standart (120fps post-process)
+                    <input type="checkbox" id="goldStandardToggle" checked onchange="updateGoldStandard()">🏆 Altın Standart (kayıt sonrası yeniden analiz · kamera kare hızıyla sınırlı)
                 </label>
             </div>
             <div class="control-row" style="margin-top:10px;padding-top:10px;border-top:1px dashed rgba(34,211,238,.2);">
@@ -513,23 +516,23 @@
 
         <div class="card" data-mode="jump" style="border-color:var(--accent-amber);">
             <div class="card-title"><span class="icon">⬆</span> Dikey Sıçrama <span class="badge" style="background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#0a0e1a;">🏆 ALTIN</span></div>
-            <div class="card-desc">Uçuş + Sayers + trokanter + patlayıcılık üçlüsü + 120fps video işleme.</div>
+            <div class="card-desc">Uçuş süresi + Sayers formülü + kalça (trokanter) yüksekliği; kayıt sonrası kare kare yeniden analiz.</div>
             <div class="control-row"><label>Tekrar</label><input type="number" id="jumpReps" value="3" min="1" max="12"></div>
             <div class="control-row" style="margin-top:6px;"><label>Vücut Ağırlığı (kg)</label><input type="number" id="jumpBodyWeight" value="75" min="30" max="200" step="0.5"></div>
             <button class="btn btn-emerald" onclick="startMode('jump')">▶ Başlat</button>
         </div>
 
         <div class="card" data-mode="dropjump" style="border-color:var(--accent-rose);">
-            <div class="card-title"><span class="icon">🔽</span> Drop Jump <span class="badge" style="background:linear-gradient(135deg,#f43f5e,#fbbf24);color:#fff;">RSI</span></div>
-            <div class="card-desc">Yüksekten düş + hemen zıpla. Yere değme süresi otomatik tespit.</div>
+            <div class="card-title"><span class="icon">🔽</span> Derinlik Sıçraması <span class="badge" style="background:linear-gradient(135deg,#f43f5e,#fbbf24);color:#fff;">REAKTİF KUVVET</span></div>
+            <div class="card-desc">Kutudan in + hemen zıpla (Drop Jump). Yerde kalma süresi otomatik bulunur; Reaktif Kuvvet İndeksi (RSI) hesaplanır.</div>
             <div class="control-row"><label>Tekrar</label><input type="number" id="dropjumpReps" value="3" min="1" max="8"></div>
             <div class="control-row" style="margin-top:6px;"><label>Vücut Ağırlığı (kg)</label><input type="number" id="dropjumpBodyWeight" value="75" min="30" max="200" step="0.5"></div>
             <button class="btn btn-rose" onclick="startMode('dropjump')">▶ Başlat</button>
         </div>
 
         <div class="card" data-mode="squat">
-            <div class="card-title"><span class="icon">🏋</span> Squat <span class="badge">3D Vektör</span></div>
-            <div class="card-desc">Diz açısı, derinlik, ROM ve güç hesabı.</div>
+            <div class="card-title"><span class="icon">🏋</span> Çömelme (Squat) <span class="badge">Açı + Derinlik</span></div>
+            <div class="card-desc">Diz açısı, çömelme derinliği, hareket açıklığı (ROM) ve güç hesabı.</div>
             <div class="control-row" style="margin-bottom:8px;"><label>Yük</label>
                 <div style="display:flex;gap:6px;">
                     <button class="btn btn-sm btn-outline load-toggle active" onclick="setLoadMode('squat','none')" id="squatLoadNone">Ağırlıksız</button>
@@ -543,7 +546,7 @@
         </div>
 
         <div class="card" data-mode="pushup">
-            <div class="card-title"><span class="icon">💪</span> Push-up <span class="badge">Omuz-Dirsek</span></div>
+            <div class="card-title"><span class="icon">💪</span> Şınav (Push-up) <span class="badge">Omuz-Dirsek</span></div>
             <div class="card-desc">Omuz-dirsek açı takibi.</div>
             <div class="control-row" style="margin-bottom:8px;"><label>Yük</label>
                 <div style="display:flex;gap:6px;">
@@ -558,14 +561,14 @@
         </div>
 
         <div class="card" data-mode="lunge">
-            <div class="card-title"><span class="icon">🦵</span> Lunge <span class="badge">Simetri</span></div>
+            <div class="card-title"><span class="icon">🦵</span> Hamle (Lunge) <span class="badge">Simetri</span></div>
             <div class="card-desc">Sağ/sol bacak simetrisi.</div>
             <div class="control-row"><label>Tekrar</label><input type="number" id="lungeReps" value="4" min="1" max="16"></div>
             <button class="btn btn-amber" onclick="startMode('lunge')">▶ Başlat</button>
         </div>
 
         <div class="card" data-mode="deadlift">
-            <div class="card-title"><span class="icon">🏋️‍♂️</span> Deadlift <span class="badge">Bel Açısı</span></div>
+            <div class="card-title"><span class="icon">🏋️‍♂️</span> Yerden Kaldırış (Deadlift) <span class="badge">Bel Açısı</span></div>
             <div class="card-desc">Bel açısı ve gövde eğimi analizi.</div>
             <div class="control-row" style="margin-bottom:8px;"><label>Yük</label>
                 <div style="display:flex;gap:6px;">
@@ -594,6 +597,7 @@
                     <button class="btn btn-sm btn-outline load-toggle active" id="trackTypeSprint" onclick="setTrackType('sprint')">Sprint</button>
                     <button class="btn btn-sm btn-outline load-toggle" id="trackType5105" onclick="setTrackType('5-10-5')">5-10-5</button>
                     <button class="btn btn-sm btn-outline load-toggle" id="trackTypeEndur" onclick="setTrackType('endurance')">🔋 Dayanıklılık</button>
+                    <button class="btn btn-sm btn-outline load-toggle" id="trackTypeYoyo" onclick="setTrackType('yoyo')">⏱ Yo-Yo</button>
                 </div>
             </div>
             <div class="control-row" id="trackEndRow" style="margin-bottom:8px;display:none;">
@@ -604,6 +608,22 @@
                 </div>
             </div>
             <div id="trackEndHint" style="display:none;font-size:11px;color:var(--text-secondary);margin-bottom:8px;line-height:1.5;"></div>
+            <div class="control-row" id="trackYoyoRow" style="margin-bottom:8px;display:none;">
+                <label>Yo-Yo Tipi</label>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button class="btn btn-sm btn-outline load-toggle active" id="yyIr1" onclick="setYoyoVariant('ir1')">IR1 · 10 sn dinlenme</button>
+                    <button class="btn btn-sm btn-outline load-toggle" id="yyIe" onclick="setYoyoVariant('ie')">IE · 5 sn dinlenme</button>
+                </div>
+            </div>
+            <div class="control-row" id="trackYoyoDistRow" style="margin-bottom:8px;display:none;">
+                <label>Mekik Mesafesi</label>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button class="btn btn-sm btn-outline load-toggle" id="yyD5" onclick="setYoyoDist(5)">5 m</button>
+                    <button class="btn btn-sm btn-outline load-toggle active" id="yyD10" onclick="setYoyoDist(10)">10 m</button>
+                    <button class="btn btn-sm btn-outline load-toggle" id="yyD20" onclick="setYoyoDist(20)">20 m</button>
+                </div>
+            </div>
+            <div id="trackYoyoHint" style="display:none;font-size:11px;color:var(--text-secondary);margin-bottom:8px;line-height:1.5;">İki çizgiyi seç (başlangıç + karşı çizgi). Sporcu bip temposunda çizgiler arasında gidip gelir; her mekik (gidiş-dönüş) sonrası dinlenme vardır ve hız kademeli artar. Bipe yetişemezse uyarı alır, 2. uyarıda test biter. Sporcu başlangıç çizgisinin gerisinde hazır olunca ▶ Bip Başlat'a bas.</div>
             <div class="control-row" id="trackSprintDistanceRow" style="margin-bottom:8px;">
                 <label>Toplam Mesafe (m)</label>
                 <input type="number" id="trackTotalDistance" value="30" min="5" max="400" step="5">
@@ -625,13 +645,13 @@
         </div>
 
         <div class="card amrap-card" data-mode="amrap">
-            <div class="card-title"><span class="icon">🎯</span> Sınırsız Analiz <span class="badge" style="background:linear-gradient(135deg,#8b5cf6,#22d3ee);color:#fff;">AMRAP</span></div>
-            <div class="card-desc">Sporcu yapabildiği kadar yapar. Sistem otomatik sayar + yorgunluk analizi çıkarır.</div>
+            <div class="card-title"><span class="icon">🎯</span> <span id="amrapTitleText">Sınırsız Analiz</span> <span class="badge" id="amrapBadge" style="background:linear-gradient(135deg,#8b5cf6,#22d3ee);color:#fff;">SINIRSIZ</span></div>
+            <div class="card-desc" id="amrapDesc">Sporcu yapabildiği kadar yapar. Sistem otomatik sayar + yorgunluk analizi çıkarır.</div>
             <div class="control-row" style="margin-bottom:8px;">
                 <label>Hareket</label>
                 <select id="amrapExercise" style="background:rgba(0,0,0,.3);border:1px solid var(--border-subtle);color:var(--text-primary);padding:6px 10px;border-radius:6px;font-size:13px;flex:1;max-width:180px;">
                     <option value="pushup" selected>Şınav</option>
-                    <option value="squat">Squat</option>
+                    <option value="squat">Çömelme (Squat)</option>
                     <option value="situp">Mekik</option>
                     <option value="pullup">Barfiks</option>
                     <option value="plank">Plank</option>
@@ -644,9 +664,9 @@
             </div>
             <div class="control-row" id="amrapLimitRow" style="display:none;">
                 <label>Hedef Tekrar</label>
-                <input type="number" id="amrapLimitReps" value="30" min="1" max="500">
+                <input type="number" id="amrapLimitReps" value="30" min="1" max="500" oninput="updateAMRAPLimit()">
             </div>
-            <button class="btn" style="background:linear-gradient(135deg,#8b5cf6,#22d3ee);color:#fff;" onclick="startAMRAP()">🎯 Sınırsız Analizi Başlat</button>
+            <button class="btn" style="background:linear-gradient(135deg,#8b5cf6,#22d3ee);color:#fff;" id="amrapStartBtn" onclick="startAMRAP()">🎯 Sınırsız Analizi Başlat</button>
         </div>
 
         <div class="card" data-mode="power" style="border-color:var(--accent-rose);">
@@ -655,10 +675,10 @@
             <div class="control-row" style="margin-top:6px;">
                 <label>Hareket</label>
                 <select id="powerExercise" style="background:rgba(0,0,0,.3);border:1px solid var(--border-subtle);color:var(--text-primary);padding:4px 8px;border-radius:6px;font-size:12px;">
-                    <option value="curl" selected>Biceps Curl</option>
-                    <option value="press">Shoulder Press</option>
-                    <option value="row">Row / Çekiş</option>
-                    <option value="legcurl">Leg Curl</option>
+                    <option value="curl" selected>Pazı Curl (Biceps)</option>
+                    <option value="press">Omuz Press</option>
+                    <option value="row">Kürek Çekişi (Row)</option>
+                    <option value="legcurl">Bacak Curl</option>
                 </select>
             </div>
             <div class="control-row" style="margin-top:6px;"><label>Tekrar</label><input type="number" id="powerReps" value="6" min="1" max="20"></div>
@@ -974,6 +994,13 @@ function updateAutoCleanup() {
 function updateAMRAPLimit() {
     const use = document.getElementById('amrapUseLimit').checked;
     document.getElementById('amrapLimitRow').style.display = use ? 'flex' : 'none';
+    const n = parseInt(document.getElementById('amrapLimitReps')?.value) || 30;
+    const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+    set('amrapTitleText', use ? 'Hedefli Analiz' : 'Sınırsız Analiz');
+    set('amrapBadge', use ? `HEDEF ${n}` : 'SINIRSIZ');
+    set('amrapDesc', use ? `Sporcu ${n} tekrara ulaşınca test otomatik biter. Sayım, tempo ve yorgunluk analizi çıkarılır.` : 'Sporcu yapabildiği kadar yapar. Sistem otomatik sayar + yorgunluk analizi çıkarır.');
+    set('amrapStartBtn', use ? `🎯 Hedefli Analizi Başlat (${n} tekrar)` : '🎯 Sınırsız Analizi Başlat');
+    if (typeof MODENAV !== 'undefined') MODENAV.rename('amrap', use ? 'Hedefli Analiz' : 'Sınırsız Analiz');
 }
 
 function toggleTheme() {
@@ -1055,6 +1082,7 @@ function syncAthleteToSidebar() {
     const p = a.profile;
     if (p.height) { const el = document.getElementById('userHeight'); if (el) el.value = p.height; }
     if (p.weight) {
+        const uw = document.getElementById('userWeight'); if (uw) uw.value = p.weight;
         ['squatBodyWeight', 'pushupBodyWeight', 'deadliftBodyWeight', 'jumpBodyWeight', 'dropjumpBodyWeight']
             .forEach(id => { const el = document.getElementById(id); if (el) el.value = p.weight; });
     }
@@ -1430,11 +1458,18 @@ async function checkActualCameraFps() {
         STATE.actualCameraFps = fps;
         const el = document.getElementById('fpsStatus');
         if (el) {
-            if (fps >= 60) el.innerHTML = `📹 <strong style="color:var(--accent-emerald);">${fps}fps</strong> · Altın standart hazır`;
-            else if (fps > 0) el.innerHTML = `📹 <strong style="color:var(--accent-amber);">${fps}fps</strong> · hedef 120`;
-            else el.innerHTML = `📹 fps: bilinmiyor`;
+            if (fps >= 60) el.innerHTML = `📹 <strong style="color:var(--accent-emerald);">${fps} fps</strong> · hızlı hareketler için yeterli`;
+            else if (fps > 0) el.innerHTML = `📹 <strong style="color:var(--accent-amber);">${fps} fps</strong> · hız, güç ve RSI ölçümleri yaklaşık; kayıt sonrası analiz de bu kare hızıyla sınırlı`;
+            else el.innerHTML = `📹 Kare hızı bilinmiyor`;
         }
-        if (fps && fps < 60) showToast(`⚠️ Kamera ${fps}fps (hedef 120). RSI hassasiyeti düşük.`, 'warning', 6000);
+        const chip = document.getElementById('fpsChip'), chipT = document.getElementById('fpsChipText');
+        if (chip && chipT) {
+            chip.style.display = 'flex';
+            chipT.textContent = fps > 0 ? `📹 ${fps} fps${fps < 60 ? ' · yaklaşık' : ''}` : '📹 fps ?';
+            chipT.style.color = fps >= 60 ? 'var(--accent-emerald)' : 'var(--accent-amber)';
+            chip.title = fps >= 60 ? 'Kamera kare hızı yeterli' : 'Düşük kare hızı: hız, güç ve RSI ölçümleri yaklaşık olur (60+ fps önerilir)';
+        }
+        if (fps && fps < 60) showToast(`⚠️ Kamera ${fps} fps: hız, güç ve RSI ölçümleri yaklaşık olur (60+ fps önerilir).`, 'warning', 6000);
     } catch (_) {}
 }
 function updateCamLabel() {
@@ -1607,7 +1642,7 @@ function startAMRAP() {
 
     const exNames = { pushup:'Şınav', squat:'Squat', situp:'Mekik', pullup:'Barfiks', plank:'Plank' };
     if ((ex === 'pushup' || ex === 'situp' || ex === 'plank') && getActiveOrientation() !== 'side') showToast('💡 ' + exNames[ex] + ' için kamerayı yandan konumlandırıp Kamera Yönü: Yan seçin', 'info', 5000);
-    speak(`${exNames[ex]} sınırsız analizi başlıyor.`);
+    speak(document.getElementById('amrapUseLimit')?.checked ? `${exNames[ex]} hedefli analizi başlıyor.` : `${exNames[ex]} sınırsız analizi başlıyor.`);
     STATE.log(`🎯 AMRAP başlatıldı: ${exNames[ex]}`, 'info');
 
     showTelemetry('AMRAP', `0 / ${useLimit ? limitReps : '∞'}`, 'Hazırlanıyor...');
@@ -3356,7 +3391,7 @@ async function renderHistory() {
         return `
             <div class="history-item" role="listitem">
                 <div class="hi-top">
-                    <span class="hi-type">${escapeHtml(item.type || 'Analiz')} <span class="badge">${item.reps || 0}/${item.goal || 0}</span></span>
+                    <span class="hi-type">${escapeHtml(pdfTypeName(item.type || 'Analiz'))} <span class="badge">${item.reps || 0}/${item.goal || 0}</span></span>
                     <span class="hi-date">${escapeHtml(item.date || '—')}</span>
                 </div>
                 <div class="hi-res">${escapeHtml(item.res || 'Veri yok')}</div>
@@ -3619,14 +3654,16 @@ function saveAthleteProfile() {
 function updateCalibrationBadge() {
     const badge = document.getElementById('calibBadge');
     const hint = document.getElementById('calibHint');
-    if (STATE.currentAthlete && STATE.athletes[STATE.currentAthlete]) {
+    const hasA = !!(STATE.currentAthlete && STATE.athletes[STATE.currentAthlete]);
+    ['userHeight', 'userWeight'].forEach(id => { const e = document.getElementById(id); if (e) { e.disabled = hasA; e.style.opacity = hasA ? '.6' : ''; } });
+    if (hasA) {
         const a = STATE.athletes[STATE.currentAthlete];
         badge.textContent = a.name;
         badge.style.background = 'rgba(16,185,129,.2)';
         hint.innerHTML = `👤 <strong>${escapeHtml(a.name)}</strong> aktif · ${a.profile?.height || '?'}cm · ${a.profile?.weight || '?'}kg`;
     } else {
         badge.textContent = 'Global'; badge.style.background = 'rgba(100,116,139,.2)';
-        hint.textContent = 'Aktif sporcu seçilirse profili kullanılır.';
+        hint.textContent = 'Boy ve kilo tüm testlerde buradan alınır. Aktif sporcu seçilirse sporcunun profili kullanılır.';
     }
 }
 function closeAthleteDetail() {
@@ -3826,14 +3863,15 @@ function applyTurkishFontToDoc(doc) {
     installPDFTranslitShim(doc);
     return 'ascii';
 }
-const PDF_TYPE_NAMES = { TRACK_SPRINT: 'Sprint', TRACK_5_10_5: '5-10-5 Çeviklik', TRACK_ENDURANCE: 'Dayanıklılık (Mekik)' };
+const PDF_TYPE_NAMES = { JUMP: 'Dikey Sıçrama', DROPJUMP: 'Derinlik Sıçraması (Drop Jump)', SQUAT: 'Çömelme (Squat)', PUSHUP: 'Şınav', LUNGE: 'Hamle (Lunge)', DEADLIFT: 'Yerden Kaldırış (Deadlift)', PLANK: 'Plank', AMRAP: 'Sınırsız Analiz', POWER: 'Güç Testi', FREE: 'Serbest Analiz', CUSTOM: 'Özel Hareket', TRACK_SPRINT: 'Sprint', TRACK_5_10_5: '5-10-5 Çeviklik', TRACK_ENDURANCE: 'Dayanıklılık (Mekik)', TRACK_YOYO: 'Yo-Yo Testi' };
 const pdfTypeName = t => PDF_TYPE_NAMES[t] || t;
 // Sprint / 5-10-5 / Dayanıklılık: süre, mesafe, tepe hız, tempo kaybı ve bölüm süreleri
 function drawTrackExerciseSection(doc, tests, type, w, h, margin, y) {
-    const isEnd = type === 'TRACK_ENDURANCE', col = [16, 185, 129];
+    const isEnd = type === 'TRACK_ENDURANCE', isYo = type === 'TRACK_YOYO', col = [16, 185, 129];
     const merged = t => Object.assign({}, t.summary || {}, t.refined || {});
     const rows = tests.map(({ date, test }) => {
         const r = merged(test);
+        if (isYo) { const yo = r.yoyo || {}; return [new Date(date).toLocaleDateString('tr-TR'), yo.level || '—', yo.completedShuttles ?? '—', yo.totalDistanceM != null ? `${yo.totalDistanceM} m` : '—', yo.warnings ? yo.warnings.length : '—', yo.vo2 != null ? yo.vo2 : '—']; }
         return [new Date(date).toLocaleDateString('tr-TR'),
             r.totalTimeMs ? `${(r.totalTimeMs / 1000).toFixed(2)} s` : '—',
             r.totalDistanceM ? `${(+r.totalDistanceM).toFixed(1)} m` : '—',
@@ -3842,7 +3880,7 @@ function drawTrackExerciseSection(doc, tests, type, w, h, margin, y) {
             isEnd ? (r.fatiguePct != null ? `%${r.fatiguePct}` : '—') : (test.refined ? 'Altın standart' : 'Canlı')];
     });
     try {
-        doc.autoTable({ startY: y, head: [['Tarih', 'Süre', 'Mesafe', 'Tepe Hız', 'Güven', isEnd ? 'Tempo Kaybı' : 'Kaynak']], body: rows, theme: 'striped',
+        doc.autoTable({ startY: y, head: [isYo ? ['Tarih', 'Seviye', 'Mekik', 'Mesafe', 'Uyarı', 'VO₂max*'] : ['Tarih', 'Süre', 'Mesafe', 'Tepe Hız', 'Güven', isEnd ? 'Tempo Kaybı' : 'Kaynak']], body: rows, theme: 'striped',
             headStyles: { fillColor: col, textColor: 255, fontStyle: 'bold' }, bodyStyles: { fontSize: 9, textColor: 40 }, margin: { left: margin, right: margin } });
         y = doc.lastAutoTable.finalY + 12;
     } catch (e) { rows.forEach(r => { doc.text(r.join('  |  '), margin, y); y += 5; }); y += 8; }
@@ -4038,22 +4076,23 @@ function buildSummaryTable(a) {
         if (!fs || !ls) return;
         const fp = fs.refined?.sayersPowerW || fs.summary?.avgPowerW || 0;
         const lp = ls.refined?.sayersPowerW || ls.summary?.avgPowerW || 0;
-        if (fp && lp) rows.push([`${type} · Güç`, fp.toString(), lp.toString(), `${pctChange(fp, lp) > 0 ? '+' : ''}${pctChange(fp, lp)}%`]);
+        if (fp && lp) rows.push([`${pdfTypeName(type)} · Güç`, fp.toString(), lp.toString(), `${pctChange(fp, lp) > 0 ? '+' : ''}${pctChange(fp, lp)}%`]);
         const fj = fs.refined?.jumpHeightCm || 0, lj = ls.refined?.jumpHeightCm || 0;
-        if (fj && lj) rows.push([`${type} · Sıçrama`, fj.toString(), lj.toString(), `${pctChange(fj, lj) > 0 ? '+' : ''}${pctChange(fj, lj)}%`]);
+        if (fj && lj) rows.push([`${pdfTypeName(type)} · Sıçrama`, fj.toString(), lj.toString(), `${pctChange(fj, lj) > 0 ? '+' : ''}${pctChange(fj, lj)}%`]);
         const frs = fs.refined?.rsi || 0, lrs = ls.refined?.rsi || 0;
-        if (frs && lrs) rows.push([`${type} · RSI`, frs.toString(), lrs.toString(), `${pctChange(frs, lrs) > 0 ? '+' : ''}${pctChange(frs, lrs)}%`]);
+        if (frs && lrs) rows.push([`${pdfTypeName(type)} · RSI`, frs.toString(), lrs.toString(), `${pctChange(frs, lrs) > 0 ? '+' : ''}${pctChange(frs, lrs)}%`]);
         if (type.startsWith('TRACK_')) {
             const gT = t => { const r = Object.assign({}, t.summary || {}, t.refined || {}); return r; };
             const A1 = gT(fs), B1 = gT(ls), nm = pdfTypeName(type);
             if (A1.totalTimeMs && B1.totalTimeMs) { const a1 = A1.totalTimeMs / 1000, b1 = B1.totalTimeMs / 1000, ch = pctChange(a1, b1); rows.push([`${nm} · Süre (s)`, a1.toFixed(2), b1.toFixed(2), `${ch > 0 ? '+' : ''}${ch}% ${b1 < a1 ? '(hızlandı)' : b1 > a1 ? '(yavaşladı)' : ''}`.trim()]); }
             if (A1.vPeak && B1.vPeak) rows.push([`${nm} · Tepe hız (m/s)`, (+A1.vPeak).toFixed(2), (+B1.vPeak).toFixed(2), `${pctChange(A1.vPeak, B1.vPeak) > 0 ? '+' : ''}${pctChange(A1.vPeak, B1.vPeak)}%`]);
+            if (type === 'TRACK_YOYO' && A1.yoyo && B1.yoyo) rows.push([`${nm} · Mesafe (m)`, String(A1.yoyo.totalDistanceM), String(B1.yoyo.totalDistanceM), `${pctChange(A1.yoyo.totalDistanceM, B1.yoyo.totalDistanceM) > 0 ? '+' : ''}${pctChange(A1.yoyo.totalDistanceM, B1.yoyo.totalDistanceM)}%`]);
             if (type === 'TRACK_ENDURANCE' && A1.fatiguePct != null && B1.fatiguePct != null) rows.push([`${nm} · Tempo kaybı (%)`, A1.fatiguePct.toString(), B1.fatiguePct.toString(), `${(B1.fatiguePct - A1.fatiguePct).toFixed(1)} puan`]);
             return;
         }
         const fr = fs.summary?.totalReps || fs.liveEstimate?.totalReps || 0;
         const lr = ls.summary?.totalReps || ls.liveEstimate?.totalReps || 0;
-        if (fr && lr) rows.push([`${type} · Tekrar`, fr.toString(), lr.toString(), `${pctChange(fr, lr) > 0 ? '+' : ''}${pctChange(fr, lr)}%`]);
+        if (fr && lr) rows.push([`${pdfTypeName(type)} · Tekrar`, fr.toString(), lr.toString(), `${pctChange(fr, lr) > 0 ? '+' : ''}${pctChange(fr, lr)}%`]);
     });
     return rows.length ? rows : [['Karşılaştırma yok', '—', '—', '—']];
 }
@@ -4078,7 +4117,7 @@ function determineOverallTrend(a) {
 function drawExercisePage(doc, a, type, w, h, margin) {
     let y = 25;
     doc.setFontSize(20); doc.setFont('helvetica', 'bold'); doc.setTextColor(10, 14, 26);
-    doc.text(`${pdfTypeName(type)} Analysis`, margin, y);
+    doc.text(`${pdfTypeName(type)} Analizi`, margin, y);
     y += 4;
     const accent = type.startsWith('TRACK_') ? [16, 185, 129] : type === 'AMRAP' ? [139, 92, 246] : type === 'JUMP' || type === 'DROPJUMP' ? [251, 191, 36] : [59, 130, 246];
     doc.setDrawColor(accent[0], accent[1], accent[2]); doc.setLineWidth(1); doc.line(margin, y, margin + 30, y);
@@ -4181,7 +4220,7 @@ function drawExercisePage(doc, a, type, w, h, margin) {
         if (type === 'JUMP' || type === 'DROPJUMP') {
             doc.autoTable({ startY: y, head: [['Tarih', 'Yükseklik', 'Kinetik', 'Güç', 'İtme', 'RFD', 'RSI']], body: rows, theme: 'striped', headStyles: { fillColor: [251, 191, 36], textColor: 10 }, bodyStyles: { fontSize: 8, textColor: 40 }, margin: { left: margin, right: margin } });
         } else {
-            doc.autoTable({ startY: y, head: [['Tarih', 'Tekrar', 'Ort. Güç (W)', 'Peak (W)', 'ROM', 'Yük']], body: restRows, theme: 'striped', headStyles: { fillColor: [59, 130, 246], textColor: 255 }, bodyStyles: { fontSize: 9, textColor: 40 }, margin: { left: margin, right: margin } });
+            doc.autoTable({ startY: y, head: [['Tarih', 'Tekrar', 'Ort. Güç (W)', 'Peak (W)', 'Hareket Açıklığı', 'Yük']], body: restRows, theme: 'striped', headStyles: { fillColor: [59, 130, 246], textColor: 255 }, bodyStyles: { fontSize: 9, textColor: 40 }, margin: { left: margin, right: margin } });
         }
         y = doc.lastAutoTable.finalY + 12;
     } catch (e) { rows.forEach(row => { doc.text(row.join('  |  '), margin, y); y += 4.5; }); y += 8; }
@@ -4608,6 +4647,7 @@ function setTrackType(type) {
     document.getElementById('trackTypeSprint')?.classList.toggle('active', type === 'sprint');
     document.getElementById('trackType5105')?.classList.toggle('active', type === '5-10-5');
     document.getElementById('trackTypeEndur')?.classList.toggle('active', type === 'endurance');
+    document.getElementById('trackTypeYoyo')?.classList.toggle('active', type === 'yoyo');
     const show = (id, on, disp) => { const e = document.getElementById(id); if (e) e.style.display = on ? (disp || 'flex') : 'none'; };
     show('trackSprintDistanceRow', type === 'sprint');
     show('trackLegRow', type === 'endurance');
@@ -4615,6 +4655,8 @@ function setTrackType(type) {
     show('trackAutoRow', type === 'sprint');
     show('trackEndRow', type === 'endurance');
     if (type === 'endurance') setTrackEndMode(track.endMode || 'count', true); else { track.endMode = 'count'; show('trackEndHint', false); }
+    show('trackYoyoRow', type === 'yoyo'); show('trackYoyoDistRow', type === 'yoyo'); show('trackYoyoHint', type === 'yoyo', 'block');
+    if (type === 'yoyo') { track.autoCopy = true; paintYoyo(); }
     show('track5105Hint', type === '5-10-5', 'block');
     setTrackAuto(track.autoCopy, true);
 }
@@ -4669,6 +4711,10 @@ function readTrackConfig() {
     if (track.template === '5-10-5') {
         const yd = 0.9144, d1 = 5 * yd, d2 = d1 + 10 * yd, d3 = d2 + 5 * yd;
         track.checkpoints = [mk(0, 0, 'start'), mk(1, d1, 'turn'), mk(2, d2, 'turn'), mk(3, d3, 'finish')];
+    } else if (track.template === 'yoyo') {
+        const cfg = track.yoyoCfg || (track.yoyoCfg = { variant: 'ir1', dist: 10 });
+        track.legM = cfg.dist; track.endMode = 'free';
+        track.checkpoints = [mk(0, 0, 'start'), mk(1, cfg.dist, 'lap')];
     } else {
         const free = track.template === 'endurance' && track.endMode === 'free';
         const count = free ? 2 : Math.max(2, Math.min(60, parseInt(document.getElementById('trackCheckpointCount')?.value) || 2));
@@ -4740,7 +4786,8 @@ function updateTrackPlacementHint() {
     if (idx >= 2 && pos[idx - 1] !== null && pos[idx - 2] !== null) dirTxt = pos[idx - 1] > pos[idx - 2] ? ' · son yön: → sağa' : ' · son yön: ← sola';
     else if (idx === 1) dirTxt = ' · ikinci çizgi sağdaysa → sağa, soldaysa ← sola koşulur';
     if (idx < k) {
-        if (track.template === '5-10-5') hint.textContent = ['🟢 1) Orta çizgi (başlangıç + bitiş)', '🟡 2) Yandaki çizgi (5 yd)', '🟡 3) Karşı taraftaki çizgi (10 yd ötede)'][idx];
+        if (track.template === 'yoyo') hint.textContent = idx === 0 ? '🟢 1) Başlangıç çizgisi (mekik başı)' : `🟡 2) Karşı çizgi (${(track.yoyoCfg || { dist: 10 }).dist} m ötede)`;
+        else if (track.template === '5-10-5') hint.textContent = ['🟢 1) Orta çizgi (başlangıç + bitiş)', '🟡 2) Yandaki çizgi (5 yd)', '🟡 3) Karşı taraftaki çizgi (10 yd ötede)'][idx];
         else if (idx === 0) hint.textContent = `🟢 1. çizgi (başlangıç) — ${n} çizgi`;
         else if (idx === n - 1) hint.textContent = `🔴 ${idx + 1}. çizgi (bitiş)`;
         else hint.textContent = `🟡 ${idx + 1}. çizgi (${track.checkpoints[idx].cumulativeD.toFixed(1)}m)`;
@@ -4928,7 +4975,7 @@ function enterTrackPhase(newPhase, reasonOrTime) {
         track.runtime.nextCheckpointIdx = 1;
         captureTrackCheckpoint(0, tCross);
         showTrackTimerDisplay(true);
-        if (track.armFeedback.audio) speak('Başla');
+        if (track.armFeedback.audio && track.template !== 'yoyo') speak('Başla');
     }
     if (newPhase === 'COMPLETE') {
         hideArmedIndicator(); showTrackTimerDisplay(false);
@@ -4997,6 +5044,7 @@ function handleArmedTrack(coreBox, hip, hipVxMps, canvasW, canvasH, now, prevT) 
     const dir = track.calibration?.direction || 1;
     const startX = track.checkpoints[0].position;
     const boxFrontX = dir > 0 ? coreBox.maxX * canvasW : coreBox.minX * canvasW;
+    if (track.template === 'yoyo') return; // Yo-Yo: başlangıç çizgi geçişiyle değil, ▶ Bip Başlat ile
 
     if (track.template === '5-10-5') {
         const behindPx = (startX - boxFrontX) * dir;
@@ -5043,7 +5091,7 @@ function handleRecordingTrack(coreBox, hip, hipVxMps, canvasW, canvasH, now, pre
 
 // Sınırsız dayanıklılık: son çizgi geçilince bir sonrakini (iki çizgi arasında gidip gelme düzeninde) otomatik ekle
 function extendFreeTrack(track) {
-    if (track.template !== 'endurance' || track.endMode !== 'free') return;
+    if (!((track.template === 'endurance' && track.endMode === 'free') || track.template === 'yoyo')) return;
     const c = track.checkpoints;
     if (track.runtime.nextCheckpointIdx < c.length || c.length >= 400 || c.length < 2) return;
     const n = c.length, ref = c[n - 2], prev = c[n - 1], pos = ref.position;
@@ -5054,6 +5102,7 @@ function extendFreeTrack(track) {
 function finishTrackFree() {
     const track = STATE.brain.track;
     if (!track || track.runtime.phase !== 'RECORDING') return;
+    if (track.template === 'yoyo') { finishTrackYoyo('manuel'); return; }
     const got = track.checkpoints.filter(c => c.capturedAt);
     if (got.length < 2) { showToast('En az 1 çizgi geçilmeli — ya da testi iptal edin', 'warning', 3000); return; }
     track.checkpoints = got;
@@ -5062,6 +5111,101 @@ function finishTrackFree() {
     enterTrackPhase('COMPLETE');
 }
 window.finishTrackFree = finishTrackFree; window.setTrackEndMode = setTrackEndMode;
+// =============================================================
+// ⏱ Yo-Yo Aralıklı Koşu Testi (IR1 / IE) — bip tempolu mekik, dinlenme, uyarı, seviye
+// =============================================================
+const YOYO = { ctx: null };
+// Standart IR1 hız kademeleri: 10, 12, 13, 13.5 km/s (1,1,2,3 mekik), sonra her 0.5 km/s'te 8 mekik
+const YOYO_SPEEDS = (() => { const a = [[10, 1], [12, 1], [13, 2], [13.5, 3]]; for (let s = 14; s <= 21; s += 0.5) a.push([s, 8]); return a; })();
+const yoyoLevelNo = v => v === 10 ? 5 : v === 12 ? 9 : v === 13 ? 11 : Math.round(13 + (v - 14) * 2);
+function buildYoyoPlan(variant, d) {
+    const rec = variant === 'ie' ? 5 : 10, recMs = rec * 1000, shuttles = [], due = [], beeps = [];
+    let t = 0, n = 0;
+    YOYO_SPEEDS.forEach(([v, cnt]) => {
+        for (let k = 1; k <= cnt; k++) {
+            const legMs = d / (v / 3.6) * 1000;
+            shuttles.push({ n: ++n, level: `${yoyoLevelNo(v)}.${k}`, speed: v, legMs, startMs: t, recMs });
+            beeps.push({ t, kind: k === 1 ? 'level' : 'start' }, { t: t + legMs, kind: 'turn' }, { t: t + 2 * legMs, kind: 'turn' });
+            due.push(t + legMs, t + 2 * legMs);
+            t += 2 * legMs + recMs;
+        }
+    });
+    return { shuttles, due, beeps, rec };
+}
+function yoyoBeep(ctx, when, kind) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    const f = kind === 'error' ? 220 : kind === 'level' ? 1320 : kind === 'start' ? 1046 : 880, dur = kind === 'level' ? 0.45 : kind === 'error' ? 0.5 : 0.18;
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(0.5, when + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.connect(g); g.connect(ctx.destination); o.start(when); o.stop(when + dur + 0.02);
+}
+function paintYoyo() {
+    const c = (ensureTrackState().yoyoCfg ||= { variant: 'ir1', dist: 10 });
+    const set = (id, on) => document.getElementById(id)?.classList.toggle('active', on);
+    set('yyIr1', c.variant === 'ir1'); set('yyIe', c.variant === 'ie'); set('yyD5', c.dist === 5); set('yyD10', c.dist === 10); set('yyD20', c.dist === 20);
+}
+function setYoyoVariant(v) { (ensureTrackState().yoyoCfg ||= { variant: 'ir1', dist: 10 }).variant = v; paintYoyo(); }
+function setYoyoDist(d) { (ensureTrackState().yoyoCfg ||= { variant: 'ir1', dist: 10 }).dist = d; paintYoyo(); }
+function startYoyoCountdown() {
+    const track = STATE.brain.track;
+    if (!track || track.template !== 'yoyo' || track.runtime.phase !== 'ARMED' || track.runtime.yoyoCounting) return;
+    try { YOYO.ctx = YOYO.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (YOYO.ctx.resume) YOYO.ctx.resume(); } catch (_) { YOYO.ctx = null; }
+    track.runtime.yoyoCounting = true;
+    const ctx = YOYO.ctx;
+    const step = k => {
+        if (STATE.mode !== 'TRACK' || track.runtime.phase !== 'ARMED') { track.runtime.yoyoCounting = false; showToast('Geri sayım iptal: sporcu hazır konumdan ayrıldı', 'warning', 2500); return; }
+        if (k > 0) { if (ctx) yoyoBeep(ctx, ctx.currentTime + 0.01, 'turn'); showToast(String(k), 'info', 900); setTimeout(() => step(k - 1), 1000); }
+        else yoyoGo(track);
+    };
+    step(3);
+}
+function yoyoGo(track) {
+    track.runtime.yoyoCounting = false;
+    const cfg = track.yoyoCfg || { variant: 'ir1', dist: 10 }, plan = buildYoyoPlan(cfg.variant, cfg.dist), lead = 0.06;
+    track.yoyo = { plan, cfg, warned: {}, warnings: [], warnCount: 0, failN: null };
+    track.yoyoSummary = null;
+    if (YOYO.ctx) { const base = YOYO.ctx.currentTime + lead; plan.beeps.forEach(b => yoyoBeep(YOYO.ctx, base + b.t / 1000, b.kind)); }
+    enterTrackPhase('RECORDING', performance.now() + lead * 1000);
+}
+function yoyoText(track) {
+    const y = track.yoyo; if (!y) return null;
+    const el = performance.now() - track.runtime.recordingStart, p = y.plan;
+    let si = 0; while (si + 1 < p.shuttles.length && p.shuttles[si + 1].startMs <= el) si++;
+    const s = p.shuttles[si], inRec = el > s.startMs + 2 * s.legMs, left = inRec ? Math.max(0, Math.ceil((s.startMs + 2 * s.legMs + s.recMs - el) / 1000)) : 0;
+    return `${(Math.max(0, el) / 1000).toFixed(1)}s · ${s.level}${inRec ? ' · DİNLEN ' + left : ''}${y.warnCount ? ' · ⚠' + y.warnCount : ''}`;
+}
+function yoyoTick() {
+    const track = STATE.brain.track, y = track && track.yoyo;
+    if (!y || track.runtime.phase !== 'RECORDING') return;
+    const el = performance.now() - track.runtime.recordingStart; if (el < 0) return;
+    const p = y.plan, tolOf = n => { const s = p.shuttles[Math.floor((n - 1) / 2)]; return s ? Math.min(450, 0.35 * s.legMs) : 450; };
+    for (let n = track.runtime.nextCheckpointIdx; n <= p.due.length; n++) { // bipte çizgide olmayan her varış = uyarı
+        if (el <= p.due[n - 1] + tolOf(n)) break;
+        if (!y.warned[n]) { y.warned[n] = true; yoyoWarn(track, n); if (track.runtime.phase !== 'RECORDING') return; }
+    }
+}
+function yoyoWarn(track, n) {
+    const y = track.yoyo, s = y.plan.shuttles[Math.floor((n - 1) / 2)];
+    y.warnCount++; y.warnings.push({ n, level: s ? s.level : '—', kind: 'geç' });
+    if (YOYO.ctx) yoyoBeep(YOYO.ctx, YOYO.ctx.currentTime + 0.01, 'error');
+    if (y.warnCount >= 2) { y.failN = n; speak('Test bitti'); finishTrackYoyo('elendi'); }
+    else { speak('Uyarı'); showToast('⚠️ Uyarı 1/2 — bipe yetiş!', 'warning', 2500); }
+}
+function finishTrackYoyo(reason) {
+    const track = STATE.brain.track, y = track && track.yoyo;
+    if (!track || !y || track.runtime.phase !== 'RECORDING') return;
+    const got = track.checkpoints.filter(c => c.capturedAt);
+    try { if (YOYO.ctx) { YOYO.ctx.close(); YOYO.ctx = null; } } catch (_) {}
+    if (got.length < 2) { showToast('Hiç çizgi geçilmedi — test sonuçsuz, iptal edildi', 'warning', 3500); cancelCurrentTest(true); return; }
+    const arrivals = got.length - 1;
+    const completed = reason === 'elendi' ? Math.max(0, Math.floor(((y.failN || arrivals + 1) - 1) / 2)) : Math.floor(arrivals / 2);
+    const d = y.cfg.dist, sh = completed ? y.plan.shuttles[completed - 1] : null, total = completed * 2 * d, rs = track.runtime.recordingStart;
+    const legs = got.slice(1).map((c, i) => ({ n: i + 1, level: (y.plan.shuttles[Math.floor(i / 2)] || {}).level, diffMs: Math.round((c.capturedAt - rs) - y.plan.due[i]) }));
+    track.yoyoSummary = { variant: y.cfg.variant, distance: d, recSec: y.plan.rec, completedShuttles: completed, level: sh ? sh.level : '—', totalDistanceM: total, warnings: y.warnings, legs, reason, vo2: total ? +(total * 0.0084 + 36.4).toFixed(1) : null };
+    track.checkpoints = got; got[got.length - 1].label = 'finish'; track.runtime.nextCheckpointIdx = got.length;
+    enterTrackPhase('COMPLETE');
+}
+window.startYoyoCountdown = startYoyoCountdown; window.setYoyoVariant = setYoyoVariant; window.setYoyoDist = setYoyoDist; window.finishTrackYoyo = finishTrackYoyo;
 function checkCrossing(boxFrontX, lineX, dir, prevT, now) {
     const track = STATE.brain.track;
     const rt = track.runtime;
@@ -5095,7 +5239,7 @@ function captureTrackCheckpoint(idx, tCross) {
         const segD = prevCp ? cp.cumulativeD - prevCp.cumulativeD : cp.cumulativeD;
         const speed = segT > 0.01 ? (segD / segT).toFixed(2) : '—';
         showToast(`✅ ${cp.cumulativeD.toFixed(1)}m · ${elapsed.toFixed(2)}s · ${speed} m/s`, 'success', 2500);
-        if (track.armFeedback.audio) speak(`${cp.cumulativeD.toFixed(0)} metre, ${elapsed.toFixed(1)} saniye`);
+        if (track.armFeedback.audio && track.template !== 'yoyo') speak(`${cp.cumulativeD.toFixed(0)} metre, ${elapsed.toFixed(1)} saniye`); // Yo-Yo'da konuşma biplerle karışmasın
     }
     updateTrackTelemetry();
 }
@@ -5128,6 +5272,8 @@ function updateTrackTimerDisplay() {
     const track = STATE.brain.track;
     const el = document.getElementById('trackTimerDisplay');
     if (!el || !track?.runtime.recordingStart) return;
+    const yt = track.template === 'yoyo' ? yoyoText(track) : null;
+    if (yt) { el.textContent = yt; return; }
     el.textContent = formatTrackTime(performance.now() - track.runtime.recordingStart) + (track.template === 'endurance' ? ' · ' + Math.max(0, track.runtime.nextCheckpointIdx - 1) + ' çizgi' : '');
 }
 function formatTrackTime(ms) { return ms && ms >= 0 ? (ms / 1000).toFixed(3) + 's' : '0.000s'; }
@@ -5138,7 +5284,7 @@ function updateTrackTelemetry() {
     if (!panel || !track) return;
     const telMode = document.getElementById('telMode'), telProgress = document.getElementById('telProgress'), telDynamic = document.getElementById('telDynamic');
     if (telMode) telMode.textContent = track.template.toUpperCase();
-    if (telProgress) telProgress.textContent = `${track.runtime.nextCheckpointIdx} / ${(track.template === 'endurance' && track.endMode === 'free') ? '∞' : track.checkpoints.length}`;
+    if (telProgress) telProgress.textContent = `${track.runtime.nextCheckpointIdx} / ${((track.template === 'endurance' && track.endMode === 'free') || track.template === 'yoyo') ? '∞' : track.checkpoints.length}`;
     if (!telDynamic) return;
     let html = `<div class="t-row"><span class="t-label">Durum</span><span class="t-value">${trackPhaseLabel(track.runtime.phase)}</span></div>`;
     if (track.runtime.recordingStart) {
@@ -5216,7 +5362,7 @@ function computeTrackResult(track) {
         const fa = avg(legMs.slice(0, k3)), la = avg(legMs.slice(-k3));
         fatiguePct = fa ? +(100 * (la - fa) / fa).toFixed(1) : null;
     }
-    return { template: track.template, totalTimeMs: total, totalDistanceM: cps[cps.length - 1].cumulativeD, splits, vPeak, vPeakAtD, confidence: Math.round(avgConf), timestamp: Date.now(), flags: [], fatiguePct, legMs };
+    return { template: track.template, totalTimeMs: total, totalDistanceM: cps[cps.length - 1].cumulativeD, splits, vPeak, vPeakAtD, confidence: Math.round(avgConf), timestamp: Date.now(), flags: [], fatiguePct, legMs, yoyo: track.yoyoSummary || null };
 }
 
 function renderTrackResultCard(result) {
@@ -5233,7 +5379,7 @@ function renderTrackResultCard(result) {
     const confLabel = display.confidence >= 80 ? 'Yüksek' : display.confidence >= 60 ? 'Orta' : 'Düşük';
     const confClass = display.confidence >= 80 ? 'high' : display.confidence >= 60 ? 'mid' : 'low';
     let splitRows = '';
-    display.splits.forEach(s => {
+    (display.splits.length > 14 ? display.splits.slice(-12) : display.splits).forEach(s => {
         splitRows += `<div class="track-result-row"><span class="track-result-label">${s.d.toFixed(1)}m</span><span class="track-result-value">${(s.t / 1000).toFixed(3)}s</span><span class="track-result-value">${s.segmentSpeed.toFixed(2)} m/s</span></div>`;
     });
     let refinedBadge = '';
@@ -5253,11 +5399,18 @@ function renderTrackResultCard(result) {
     if (refined?.trajectory?.length > 5) {
         trajCanvas = `<div class="track-trajectory-wrap"><canvas id="trackTrajectoryCanvas"></canvas></div>`;
     }
+    let yoyoBlock = '';
+    const yy = display.yoyo || result.yoyo;
+    if (yy) {
+        const warnTxt = yy.warnings.length ? ' (' + yy.warnings.map(w => w.level + ' ' + w.kind).join(', ') + ')' : '';
+        const vo2 = yy.vo2 != null ? `Tahmini VO₂max: <b>${yy.vo2}</b> ml/kg/dk${yy.distance !== 20 ? ' <i>(yalnızca 20 m standardı için geçerli; yaklaşık)</i>' : ''}<br>` : '';
+        yoyoBlock = `<div style="margin:0 0 12px;padding:10px;border-radius:10px;background:rgba(16,185,129,.1);font-size:12px;line-height:1.7;"><b>⏱ Yo-Yo ${yy.variant === 'ie' ? 'IE (5 sn dinlenme)' : 'IR1 (10 sn dinlenme)'} · ${yy.distance} m mekik</b><br>Seviye: <b>${yy.level}</b> · Tamamlanan mekik: <b>${yy.completedShuttles}</b> · Mesafe: <b>${yy.totalDistanceM} m</b><br>Uyarı: ${yy.warnings.length}${warnTxt}<br>${vo2}Bitiş: ${yy.reason === 'elendi' ? '2. uyarı (elendi)' : 'elle bitirildi'}</div>`;
+    }
     container.innerHTML = `<div class="track-result-card">
         <div class="track-result-title">🏁 ${(display.template || 'SPRINT').toUpperCase()} ${refined ? '✨' : ''} <span class="track-confidence ${confClass}">${confLabel} güven</span></div>
         <div class="track-result-big">${(display.totalTimeMs / 1000).toFixed(3)}<span class="track-result-unit">s</span></div>
         <div style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;">${display.totalDistanceM.toFixed(1)}m · peak ${display.vPeak.toFixed(2)} m/s${display.fatiguePct != null ? ` · tempo kaybı %${display.fatiguePct}` : ''}</div>
-        ${refinedBadge}${splitRows}${phasesLine}${stepLine}${trajCanvas}
+        ${yoyoBlock}${refinedBadge}${splitRows}${phasesLine}${stepLine}${trajCanvas}
         <div style="display:flex;gap:8px;margin-top:16px;">
             <button class="btn btn-sm btn-emerald" onclick="exportTrackCSV()">📤 CSV</button>
             <button class="btn btn-sm btn-outline" onclick="closeTrackResult()">✕ Kapat</button>
@@ -5491,6 +5644,7 @@ function stopTrackRecording(callback) {
 (function _trackTimerLoop() {
     setInterval(() => {
         if (STATE.mode === 'TRACK' && STATE.brain.track?.runtime.recordingStart) {
+            if (STATE.brain.track.template === 'yoyo') yoyoTick();
             updateTrackTimerDisplay();
         }
     }, 33);
@@ -5560,7 +5714,7 @@ function buildAthleteSharePackage(mode) {
             contains_biometric_data: true,
             contains_refined_data: allTests.some(t => t.refined),
             legend: {
-                refined: 'Post-process 120fps yeniden hesaplanmış (yüksek güven, tercih edilen)',
+                refined: 'Kayıt sonrası yeniden analiz (kamera kare hızı kadar hassas; tercih edilen)',
                 live_estimate: 'Canlı ölçüm (±5-10 ms)',
                 draft: 'Ham canlı çıktı; refined varsa göz ardı edilebilir',
                 sayers_power: 'Sayers denklemi ile zirve güç (W)',
@@ -6228,48 +6382,98 @@ var PASS = (function () {
 window.PASS = PASS;
 
 // =============================================================
-// 📋 Test Listesi — sol panelde her mod için hızlı seçim (kaydırmadan geçiş)
+// 📋 Test Listesi — kategori sekmeleri (Sıçrama · Kuvvet · Saha/Koşu · Özel) + mod seçimi
 // =============================================================
 var MODENAV = (function () {
-    const NAMES = { jump: 'Sıçrama', dropjump: 'Drop Jump', squat: 'Squat', pushup: 'Push-up', lunge: 'Lunge', deadlift: 'Deadlift', plank: 'Plank', track: 'Koşu', amrap: 'Sınırsız', power: 'Güç', free: 'Serbest', custom: 'Özel Hareket' };
-    const KEY = 'azy_modenav';
-    let sb, nav, cards = [];
-    function iconOf(c) { const i = c.querySelector('.card-title .icon'); return i ? i.textContent.trim() : '•'; }
-    function show(key, save) {
-        cards.forEach(c => { c.style.display = (key === 'all' || c.dataset.nk === key) ? '' : 'none'; });
-        nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === key));
-        if (save !== false) { try { localStorage.setItem(KEY, key); } catch (_) {} }
-        sb.scrollTop = 0;
-        const on = nav.querySelector('button.on'); if (on) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2; // telefonda seçili düğmeyi ortala
+    const CATS = [
+        { k: 'sicrama', label: 'Sıçrama', icon: '⬆', modes: ['jump', 'dropjump'] },
+        { k: 'kuvvet', label: 'Kuvvet', icon: '🏋', modes: ['squat', 'pushup', 'lunge', 'deadlift', 'plank', 'amrap', 'power'] },
+        { k: 'saha', label: 'Saha / Koşu', icon: '🏃', modes: ['track'] },
+        { k: 'ozel', label: 'Özel', icon: '🎛️', modes: ['free', 'custom'] }
+    ];
+    const labels = { jump: 'Dikey Sıçrama', dropjump: 'Derinlik Sıçraması', squat: 'Çömelme', pushup: 'Şınav', lunge: 'Hamle', deadlift: 'Kaldırış', plank: 'Plank', track: 'Koşu Alanı', amrap: 'Sınırsız Analiz', power: 'Güç Testi', free: 'Serbest Analiz', custom: 'Özel Hareket' };
+    const KEY = 'azy_modenav2';
+    let sb, nav, rowC, rowM, cards = [], state = { cat: 'all', mode: null };
+    const present = m => cards.some(c => c.dataset.nk === m);
+    const iconOf = m => { const c = cards.find(x => x.dataset.nk === m), i = c && c.querySelector('.card-title .icon'); return i ? i.textContent.trim() : '•'; };
+    function buildModeRow() {
+        const cat = CATS.find(c => c.k === state.cat), ms = cat ? cat.modes.filter(present) : [];
+        rowM.innerHTML = '';
+        if (ms.length < 2) { rowM.style.display = 'none'; return; }
+        rowM.style.display = 'flex';
+        const add = (m, text) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.m = m; b.textContent = text; b.className = (state.mode || '') === m ? 'on' : ''; b.onclick = () => { state.mode = (state.mode === m || m === '') ? null : m; save(); apply(); }; rowM.appendChild(b); };
+        add('', 'Hepsi'); ms.forEach(m => add(m, iconOf(m) + ' ' + labels[m]));
     }
+    function apply() {
+        const cat = CATS.find(c => c.k === state.cat);
+        cards.forEach(c => {
+            const nk = c.dataset.nk; let on;
+            if (state.cat === 'all') on = true;
+            else if (state.cat === 'ayar' || state.cat === 'veri') on = nk === state.cat;
+            else on = !!cat && cat.modes.includes(nk) && (!state.mode || nk === state.mode);
+            c.style.display = on ? '' : 'none';
+        });
+        rowC.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === state.cat));
+        buildModeRow();
+        sb.scrollTop = 0;
+        [rowC, rowM].forEach(r => { const on = r.querySelector('button.on'); if (on) r.scrollLeft = on.offsetLeft - (r.clientWidth - on.offsetWidth) / 2; });
+    }
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} }
+    function show(key, noSave) {
+        if (key === 'all' || key === 'ayar' || key === 'veri' || CATS.some(c => c.k === key)) state = { cat: key, mode: null };
+        else { const c = CATS.find(x => x.modes.includes(key)); state = c ? { cat: c.k, mode: key } : { cat: 'all', mode: null }; }
+        if (!noSave) save();
+        apply();
+    }
+    function rename(m, text) { labels[m] = text; if (nav) buildModeRow(); }
     function init() {
         sb = document.getElementById('sidebar'); if (!sb || document.getElementById('modeNav')) return;
         cards = Array.from(sb.querySelectorAll(':scope > .card'));
-        const all = cards, firstMode = all.findIndex(c => c.dataset.mode);
-        all.forEach((c, i) => {
-            c.dataset.nk = c.dataset.mode || (c.id === 'cmCard' ? 'custom' : (i < firstMode ? 'ayar' : 'veri'));
-        });
+        const firstMode = cards.findIndex(c => c.dataset.mode);
+        cards.forEach((c, i) => { c.dataset.nk = c.dataset.mode || (c.id === 'cmCard' ? 'custom' : (i < firstMode ? 'ayar' : 'veri')); });
         const st = document.createElement('style');
-        st.textContent = '#modeNav{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:6px;padding:8px 6px;margin:0 0 2px;background:rgba(10,14,26,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--border-subtle);border-radius:14px;flex:none;width:100%;box-sizing:border-box;align-items:flex-start;align-content:flex-start}'
-            + '#modeNav button{flex:none;display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:999px;border:1px solid var(--border-subtle);background:rgba(255,255,255,.05);color:var(--text-secondary);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}'
+        st.textContent = '#modeNav{position:sticky;top:0;z-index:20;display:flex;flex-direction:column;gap:6px;padding:8px 6px;margin:0 0 2px;background:rgba(10,14,26,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--border-subtle);border-radius:14px;flex:none;width:100%;box-sizing:border-box}'
+            + '#modeNav .mn-row{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start}'
+            + '#modeNav button{flex:none;display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;border:1px solid var(--border-subtle);background:rgba(255,255,255,.05);color:var(--text-secondary);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}'
+            + '#modeNav .mn-modes button{padding:5px 10px;font-size:11px;font-weight:600;background:rgba(255,255,255,.03)}'
             + '#modeNav button.on{background:linear-gradient(135deg,#10b981,#22d3ee);color:#0a0e1a;border-color:transparent}'
-            + 'body.dev-phone #modeNav{flex-wrap:nowrap;overflow-x:auto}';
+            + '#modeNav .mn-modes button.on{background:rgba(16,185,129,.25);color:var(--accent-emerald);border-color:var(--accent-emerald)}'
+            + 'body.dev-phone #modeNav .mn-row{flex-wrap:nowrap;overflow-x:auto}';
         document.head.appendChild(st);
         nav = document.createElement('div'); nav.id = 'modeNav'; nav.setAttribute('role', 'tablist');
-        const add = (k, label, icon) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.setAttribute('role', 'tab'); b.textContent = icon + ' ' + label; b.onclick = () => show(k); nav.appendChild(b); };
-        add('all', 'Tümü', '📋');
-        if (cards.some(c => c.dataset.nk === 'ayar')) add('ayar', 'Ayarlar', '⚙️');
-        cards.filter(c => c.dataset.mode || c.dataset.nk === 'custom').forEach(c => add(c.dataset.nk, NAMES[c.dataset.nk] || c.dataset.nk, iconOf(c)));
-        if (cards.some(c => c.dataset.nk === 'veri')) add('veri', 'Veri', '💾');
+        rowC = document.createElement('div'); rowC.className = 'mn-row mn-cats';
+        rowM = document.createElement('div'); rowM.className = 'mn-row mn-modes';
+        const addC = (k, label, icon) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.setAttribute('role', 'tab'); b.textContent = icon + ' ' + label; b.onclick = () => show(k); rowC.appendChild(b); };
+        addC('all', 'Tümü', '📋'); CATS.forEach(c => { if (c.modes.some(present)) addC(c.k, c.label, c.icon); });
+        if (cards.some(c => c.dataset.nk === 'ayar')) addC('ayar', 'Ayarlar', '⚙️');
+        if (cards.some(c => c.dataset.nk === 'veri')) addC('veri', 'Veri', '💾');
+        nav.appendChild(rowC); nav.appendChild(rowM);
         sb.insertBefore(nav, sb.firstChild);
-        let k = 'all'; try { k = localStorage.getItem(KEY) || 'all'; } catch (_) {}
-        if (!nav.querySelector('button[data-k="' + k + '"]')) k = 'all';
-        show(k, false);
+        let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) {}
+        if (s && s.cat && (s.cat === 'all' || s.cat === 'ayar' || s.cat === 'veri' || CATS.some(c => c.k === s.cat))) state = { cat: s.cat, mode: s.mode && present(s.mode) ? s.mode : null };
+        apply();
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-    return { show };
+    return { show, rename };
 })();
 window.MODENAV = MODENAV;
+
+// =============================================================
+// ⚖️ Tek vücut ağırlığı alanı (Kalibrasyon kartı) — test kartlarındaki tekrarlar gizlenir ve senkron tutulur
+// =============================================================
+function propagateBodyWeight() {
+    const v = parseFloat(document.getElementById('userWeight')?.value);
+    if (!(v > 0)) return;
+    document.querySelectorAll('input[id$="BodyWeight"]').forEach(i => { i.value = v; });
+}
+(function initBodyWeightUI() {
+    const run = () => {
+        document.querySelectorAll('input[id$="BodyWeight"]').forEach(i => { const r = i.closest('.control-row'); if (r) r.style.display = 'none'; });
+        propagateBodyWeight();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();
+window.propagateBodyWeight = propagateBodyWeight;
 
 // =============================================================
 // Yayın uyumu: sayfa içi onay penceresi ve dosya kaydetme
@@ -6323,6 +6527,7 @@ async function cancelCurrentTest(force) {
     // Özel Hareket Stüdyosu
     try { if (typeof CM !== 'undefined') { CM.run.on = false; CM.run.st = 'IDLE'; } } catch (_) {}
     try { if (typeof PASS !== 'undefined') PASS.on = false; } catch (_) {}
+    try { if (typeof YOYO !== 'undefined' && YOYO.ctx) { YOYO.ctx.close(); YOYO.ctx = null; } if (S.brain.track) { S.brain.track.runtime.yoyoCounting = false; S.brain.track.yoyo = null; } } catch (_) {}
     // Koşu Alanı
     const t = S.brain && S.brain.track;
     if (t) { t.runtime.phase = 'STANDBY'; t._finalized = true; t.frames = []; t.events = []; }
@@ -6353,11 +6558,13 @@ function refreshCancelBtn() {
     const busy = (STATE.mode && STATE.mode !== 'IDLE' && STATE.mode !== 'FINISH') || STATE.isRecording;
     b.style.display = busy ? 'flex' : 'none';
     const fb = document.getElementById('trackFinishBtn');
-    if (fb) { const t = STATE.brain && STATE.brain.track; fb.style.display = (STATE.mode === 'TRACK' && t && t.runtime.phase === 'RECORDING' && t.endMode === 'free') ? 'flex' : 'none'; }
+    if (fb) { const t = STATE.brain && STATE.brain.track; fb.style.display = (STATE.mode === 'TRACK' && t && t.runtime.phase === 'RECORDING' && (t.endMode === 'free' || t.template === 'yoyo')) ? 'flex' : 'none'; }
+    const yb = document.getElementById('yoyoStartBtn');
+    if (yb) { const t = STATE.brain && STATE.brain.track; yb.style.display = (STATE.mode === 'TRACK' && t && t.template === 'yoyo' && t.runtime.phase === 'ARMED' && !t.runtime.yoyoCounting) ? 'flex' : 'none'; }
 }
 (function initCancelBtn() {
     const st = document.createElement('style');
-    st.textContent = '#cancelTestBtn{position:absolute;left:12px;bottom:12px;z-index:60;display:none;align-items:center;gap:6px;padding:10px 14px;border-radius:12px;border:1px solid rgba(244,63,94,.7);background:rgba(244,63,94,.9);color:#fff;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.5)}#cancelTestBtn:active{transform:scale(.97)}#trackFinishBtn{position:absolute;right:12px;bottom:12px;z-index:60;display:none;align-items:center;gap:6px;padding:14px 20px;border-radius:999px;border:3px solid rgba(255,255,255,.3);background:#10b981;color:#06251a;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 0 40px rgba(16,185,129,.55)}#trackFinishBtn:active{transform:scale(.96)}';
+    st.textContent = '#cancelTestBtn{position:absolute;left:12px;bottom:12px;z-index:60;display:none;align-items:center;gap:6px;padding:10px 14px;border-radius:12px;border:1px solid rgba(244,63,94,.7);background:rgba(244,63,94,.9);color:#fff;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.5)}#cancelTestBtn:active{transform:scale(.97)}#trackFinishBtn{position:absolute;right:12px;bottom:12px;z-index:60;display:none;align-items:center;gap:6px;padding:14px 20px;border-radius:999px;border:3px solid rgba(255,255,255,.3);background:#10b981;color:#06251a;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 0 40px rgba(16,185,129,.55)}#trackFinishBtn:active{transform:scale(.96)}#yoyoStartBtn{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:61;display:none;align-items:center;gap:6px;padding:16px 28px;border-radius:999px;border:3px solid rgba(255,255,255,.35);background:#f59e0b;color:#2a1700;font-weight:900;font-size:17px;cursor:pointer;box-shadow:0 0 40px rgba(245,158,11,.6)}';
     document.head.appendChild(st);
     const b = document.createElement('button');
     b.id = 'cancelTestBtn'; b.type = 'button'; b.textContent = '⛔ Testi İptal Et';
@@ -6366,6 +6573,9 @@ function refreshCancelBtn() {
     const fb = document.createElement('button');
     fb.id = 'trackFinishBtn'; fb.type = 'button'; fb.textContent = '⏹ Bitir ve Kaydet'; fb.onclick = () => finishTrackFree();
     (document.getElementById('visionEngine') || document.body).appendChild(fb);
+    const yb = document.createElement('button');
+    yb.id = 'yoyoStartBtn'; yb.type = 'button'; yb.textContent = '▶ Bip Başlat'; yb.onclick = () => startYoyoCountdown();
+    (document.getElementById('visionEngine') || document.body).appendChild(yb);
     setInterval(refreshCancelBtn, 250);
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && b.style.display !== 'none' && !e.target.closest?.('input,textarea,select')) cancelCurrentTest(); });
 })();
